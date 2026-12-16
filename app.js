@@ -1,0 +1,464 @@
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const app = () => $('#app');
+
+const REC = [
+  { n: 'الحصري المعلم', f: 'Husary_Muallim_128kbps' },
+  { n: 'المنشاوي المعلم', f: 'Minshawy_Teacher_128kbps' },
+  { n: 'الحصري مرتل', f: 'Husary_128kbps' },
+  { n: 'عبد الباسط', f: 'Abdul_Basit_Murattal_192kbps' },
+];
+
+const SEED = [
+  { n: 'عبد الرحمن', juz: 5, st: 'new', d: 'اليوم' },
+  { n: 'مريم', juz: 3, st: 'wait', d: 'أمس' },
+  { n: 'يوسف', juz: 2, st: 'new', d: 'من ٣ أيام' },
+  { n: 'آية', juz: 6, st: 'wait', d: 'من ٥ أيام' },
+  { n: 'خالد', juz: 1, st: 'new', d: 'من ٦ أيام' },
+  { n: 'سلمى', juz: 8, st: 'done', d: 'من ٨ أيام' },
+  { n: 'هدى', juz: 4, st: 'new', d: 'من ٩ أيام' },
+  { n: 'عمر', juz: 2, st: 'wait', d: 'من ١٠ أيام' },
+  { n: 'زينب', juz: 7, st: 'new', d: 'من ١١ يوم' },
+  { n: 'علي', juz: 1, st: 'new', d: 'من ١٢ يوم' },
+  { n: 'فاطمة', juz: 9, st: 'done', d: 'من ١٤ يوم' },
+  { n: 'مصطفى', juz: 3, st: 'new', d: 'من ١٥ يوم' },
+];
+
+const S = {
+  role: null,
+  phone: '',
+  route: 'login',
+  student: 0,
+  forStudent: false,
+  ward: { s: 67, f: 1, t: 5, rec: 0, rep: 3 },
+  cur: 1,
+  juz: 29,
+  playing: false,
+};
+
+let META = null, FALLBACK = [], cache = {};
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('muhfz:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('muhfz:' + k, JSON.stringify(v)); } catch (e) {} },
+};
+
+let students = store.get('students', null) || SEED.map(s => ({ ...s, sugg: null }));
+
+const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٣٦٤٥٦٧٨٩'[d] || d);
+function num(n) { return String(n).split('').map(c => '٠١٢٣٤٥٦٧٨٩'[+c] ?? c).join(''); }
+
+const audio = new Audio();
+audio.preload = 'auto';
+let repLeft = 0;
+
+function ayahUrl(s, a) {
+  const r = REC[S.ward.rec];
+  return `https://everyayah.com/data/${r.f}/${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3`;
+}
+
+function wardCount() { return S.ward.t - S.ward.f + 1; }
+function surahName(n) { const s = META && META.surahs.find(x => x[0] === n); return s ? s[1] : ''; }
+function surahAyahs(n) { const s = META && META.surahs.find(x => x[0] === n); return s ? s[2] : 0; }
+
+async function text(s) {
+  if (cache[s]) return cache[s];
+  if (s === 67 && FALLBACK.length) { cache[s] = FALLBACK; }
+  try {
+    const r = await fetch(`https://api.alquran.cloud/v1/surah/${s}/quran-uthmani`);
+    const j = await r.json();
+    const B = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+    cache[s] = j.data.ayahs.map((a, i) => {
+      let t = a.text;
+      if (i === 0 && s !== 1 && s !== 9) {
+        const k = t.indexOf('بِسْمِ');
+        if (k === 0) t = t.slice(t.indexOf(' ', 12) + 1);
+      }
+      return t.trim();
+    });
+  } catch (e) {
+    if (!cache[s]) cache[s] = FALLBACK;
+  }
+  return cache[s] || [];
+}
+
+function tabbar(active) {
+  const tabs = [
+    ['box', 'الصناديق', '<path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/>'],
+    ['ward', 'الورد', '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M8 7h7M8 11h7"/>'],
+    ['listen', 'الاستماع', '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H6a2 2 0 0 1-2-2v-4Zm16 0h-3v6h1a2 2 0 0 0 2-2v-4Z"/>'],
+  ];
+  return '<div class="tabbar">' + tabs.map(([k, label, p]) =>
+    `<div class="tap ${active === k ? 'on' : ''}" data-go="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg><span>${label}</span></div>`
+  ).join('') + '</div>';
+}
+
+function appbar(sub, name, initial) {
+  return `<div class="appbar"><div class="logo">م</div><div class="title">المُحَفِّظ<small>${sub}</small></div>
+  <div class="avatar"><span class="nm">${name}</span><div class="av">${initial}</div></div></div>`;
+}
+
+/* ---------------- screens ---------------- */
+
+function screenLogin() {
+  return `<div class="screen"><div class="hero">
+    <div class="big-logo">م</div>
+    <h1>ادخل وافتح صندوقك</h1>
+    <p>حساب واحد لكل واحد في الحلقة: الأستاذ يكتب الاقتراح، الطالب يسمع ويحفظ، وولي الأمر يتابع.</p>
+    <div class="field"><span class="cc">+٢٠</span><div class="cur"></div><input id="phone" inputmode="tel" placeholder="رقم الموبايل" value=""></div>
+    <div class="btn primary sm tap" id="send">أرسل كود الدخول</div>
+    <div id="step2" style="display:none">
+      <div class="field" style="margin-top:10px"><span class="cc">#</span><div class="cur"></div><input id="code" inputmode="numeric" placeholder="كود الدخول" maxlength="4"></div>
+      <div class="btn primary sm tap" id="verify" style="margin-top:10px">دخول</div>
+      <p style="font-size:10.5px;color:#98a2b3;text-align:center;margin:8px 0 0">نسخة تجريبية — الكود ١٢٣٤</p>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="or">أو</div>
+    <div class="btn ghost sm tap" id="google" style="display:flex;align-items:center;justify-content:center;gap:9px">
+      <svg width="17" height="17" viewBox="0 0 48 48"><path fill="#4285F4" d="M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z"/><path fill="#34A853" d="M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7C7.96 41.07 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.69 28.18C11.25 26.86 11 25.45 11 24s.25-2.86.69-4.18v-5.7H4.34A21.99 21.99 0 0 0 2 24c0 3.55.85 6.91 2.34 9.88l7.35-5.7z"/><path fill="#EA4335" d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z"/></svg>
+      الدخول بحساب جوجل</div>
+    <p style="text-align:center;font-size:11px;color:#98a2b3;margin:16px 0 0">لأستاذ · طالب · ولي أمر — كل واحد بيشوف اللي يخصه</p>
+  </div>
+  <div style="text-align:center;padding:0 26px 26px"><div style="font-family:'Amiri Quran',serif;font-size:16px;color:#c3cbd9;line-height:1.9">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا</div></div>
+  <div class="foot2">بالمتابعة أنت توافق على شروط الاستخدام وسياسة الخصوصية</div></div>`;
+}
+
+function screenRoles() {
+  const r = [['teacher', 'أستاذ', 'أ', 'بتكتب الاقتراح وتتابع الحلقة'], ['student', 'طالب', 'ط', 'بتسمع وتحفظ وتعلّم اللي خلّصته'], ['parent', 'ولي أمر', 'و', 'بتشوف صندوق ابنك والتزامه']];
+  return `<div class="screen"><div class="hero" style="margin-top:-20px">
+    <h1 style="font-size:24px;margin-bottom:6px">إنت مين؟</h1>
+    <p>اختار دورك، والصندوق هيفتح على اللي يخصك بس.</p>
+    ${r.map(([k, t, i, d]) => `<div class="role tap" data-role="${k}"><div class="ic">${i}</div><div><b>${t}</b><span>${d}</span></div><div class="go">‹</div></div>`).join('')}
+  </div></div>`;
+}
+
+function screenTeacher() {
+  const waiting = students.filter(s => s.st === 'wait').length;
+  return `<div class="screen">${appbar('حلقة الشيخ مروان', 'أستاذ', 'أ')}
+  <div class="body">
+    <div class="hdr"><h1>طلابي</h1><span class="cnt mono">${num(students.length)} طالب · ${num(waiting)} مستنيين اقتراح</span></div>
+    <div class="search">ابحث باسم الطالب…</div>
+    <div class="scroll" style="max-height:calc(100% - 150px)">
+    ${students.map((s, i) => `<div class="stu tap" data-student="${i}"><div class="av">${s.n[0]}</div>
+      <div class="inf"><b>${s.n}</b><div class="rail3">${Array.from({ length: 15 }, (_, k) => `<i class="${k < Math.min(15, Math.round(s.juz / 30 * 15)) ? 'on' : ''}"></i>`).join('')}</div></div>
+      <div class="rt"><b class="${s.st === 'wait' ? 'wait' : s.st === 'done' ? 'done' : ''}">${s.st === 'new' ? 'اقتراح جديد' : s.st === 'wait' ? 'مستني اقتراح' : 'خلص الجزء'}</b><span>${s.d}</span></div></div>`).join('')}
+    </div>
+    <div class="addbar"><div class="btn ghost tap" id="addstu">+ طالب جديد</div><div class="btn primary tap" data-pick="1">اقتراح جماعي</div></div>
+  </div>${tabbar('box')}</div>`;
+}
+
+function screenPick() {
+  const juz = S.juz;
+  const list = (META.juzSurahs[String(juz)] || []);
+  const sel = S.ward.s && list.includes(S.ward.s) ? S.ward.s : list[0];
+  if (sel !== S.ward.s) { S.ward.s = sel; S.ward.f = 1; S.ward.t = Math.min(5, surahAyahs(sel)); }
+  const max = surahAyahs(S.ward.s) || 1;
+  const sName = surahName(S.ward.s);
+  return `<div class="screen">${appbar('اختيار الورد', 'عبد الرحمن', 'ع')}
+  <div class="body">
+    <h1 style="font-size:21px;margin-top:6px">اختار الجزء والسورة والآيات</h1>
+    <p class="lede" style="margin-bottom:14px">ثلاث خطوات بس، وبعدها الورد يبقى محفوظ في صندوق الطالب.</p>
+    <div class="card pad" style="margin-bottom:10px;padding:15px">
+      <div class="spread"><div style="font-size:12.5px;font-weight:600">الجزء <span class="chip" style="margin-inline-start:6px">${num(juz)}</span></div>
+      <span class="mono" style="font-size:10.5px;color:var(--muted)">${num(30)} جزء</span></div>
+      <div class="juzgrid">${Array.from({ length: 30 }, (_, k) => `<div class="jz tap ${k + 1 === juz ? 'sel' : ''}" data-juz="${k + 1}">${num(k + 1)}</div>`).join('')}</div>
+    </div>
+    <div class="card pad" style="margin-bottom:10px;padding:15px">
+      <div class="spread"><div style="font-size:12.5px;font-weight:600">السورة <span class="chip" style="margin-inline-start:6px">${num(2)}</span></div>
+      <span class="mono" style="font-size:10.5px;color:var(--muted)">سور الجزء ${num(juz)}</span></div>
+      <div class="rchips" style="margin-top:10px">${list.map(n => `<div class="rc tap ${n === S.ward.s ? 'on' : ''}" data-surah="${n}">${surahName(n)}</div>`).join('')}</div>
+    </div>
+    <div class="card pad" style="padding:15px">
+      <div class="spread"><div style="font-size:12.5px;font-weight:600">الآيات <span class="chip" style="margin-inline-start:6px">${num(3)}</span></div>
+      <span class="mono" style="font-size:10.5px;color:var(--muted)">${num(max)} آية في السورة</span></div>
+      <div class="stepper"><span class="lb">من الآية</span><div class="ctl2"><div class="tap" data-step="f-">−</div><b class="mono">${num(S.ward.f)}</b><div class="tap" data-step="f+">+</div></div></div>
+      <div class="stepper"><span class="lb">إلى الآية</span><div class="ctl2"><div class="tap" data-step="t-">−</div><b class="mono">${num(S.ward.t)}</b><div class="tap" data-step="t+">+</div></div></div>
+      <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:10px" class="mono">${num(wardCount())} آيات · الجزء ${num(juz)} · ${sName}</div>
+    </div>
+  </div>
+  <div style="padding:10px 18px 12px"><div class="btn primary tap" id="start">ابدأ الورد</div></div>
+  ${tabbar('ward')}</div>`;
+}
+
+function screenRead(ayahs) {
+  const c = S.cur;
+  const from = Math.max(S.ward.f, c - 1), to = Math.min(S.ward.t, c + 1);
+  const body = (ayahs || []).map((t, i) => ({ t, n: S.ward.f + i })).filter(x => x.n >= from && x.n <= to)
+    .map(x => `<p class="ayah">${x.t} <span class="num">${num(x.n)}</span></p>`).join('');
+  const rec = REC[S.ward.rec].n;
+  return `<div class="screen">${appbar(`${surahName(S.ward.s)} · الجزء ${num(S.juz)}`, 'عبد الرحمن', 'ع')}
+  <div class="body">
+    <div class="strip"><span class="pos mono">${num(c - S.ward.f + 1)} / ${num(wardCount())}</span><div class="rail"><i style="width:${Math.round((c - S.ward.f + 1) / wardCount() * 100)}%"></i></div><span class="pos">${rec}</span></div>
+    <div class="note"><p><b>اقتراح الأستاذ:</b> اسمع الآيات ${num(S.ward.f)}–${num(S.ward.t)} ${num(S.ward.rep)} مرات مع ${rec}، وبعدها احفظ الآيتين الأولى والثانية.</p></div>
+    <div class="page quran">
+      ${S.ward.s !== 1 && S.ward.s !== 9 ? '<div class="basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>' : ''}
+      ${body || '<div class="basmala" style="margin-top:40px">بنجهّز النص…</div>'}
+      <div class="fade"></div>
+    </div>
+    <div class="mini tap" id="openplay"><div class="pb">${S.playing ? '❚❚' : '▶'}</div><div><div class="m1">${rec}</div><div class="m2">الآية ${num(c)} من ${num(wardCount())} · تكرار ${num(S.ward.rep)} مرات</div></div><div class="rr">تكرار ${num(S.ward.rep)}</div></div>
+  </div>${tabbar('ward')}</div>`;
+}
+
+function screenPlay(ayahs) {
+  const c = S.cur, i = c - S.ward.f;
+  const t = (ayahs || [])[i] || '';
+  return `<div class="screen"><div class="pltop"><div class="x tap" id="closeplay">✕</div><div class="t"><b>سورة ${surahName(S.ward.s)}</b><span>الجزء ${num(S.juz)} · عبد الرحمن</span></div><div style="width:34px"></div></div>
+  <div class="stage">
+    <p class="big">${t} <span class="num" style="display:inline-grid;place-items:center;min-width:25px;height:25px;padding:0 4px;border-radius:999px;background:#eef2ff;color:#2a4fe0;font-family:'IBM Plex Sans Arabic',sans-serif;font-size:10.5px;font-weight:600;vertical-align:middle">${num(c)}</span></p>
+    <div class="count mono">الآية ${num(c - S.ward.f + 1)} من ${num(wardCount())} · <span style="color:#8b94a6">${c < S.ward.t ? 'التالي: الآية ' + num(c + 1) : 'آخر آية في الورد'}</span></div>
+    <div class="wave">${Array.from({ length: 23 }, (_, k) => `<i class="${k < 15 ? 'on' : ''}" style="height:${[8,14,22,11,18,28,15,34,20,26,38,22,30,16,24,12,18,9,14,7,11,6,13][k]}px"></i>`).join('')}</div>
+    <div class="scrub"><span id="t0">٠:٠٠</span><div class="bar" id="bar"><b id="fill" style="width:0%"></b><i id="knob" style="inset-inline-start:0%"></i></div><span id="t1">٠:٠٠</span></div>
+    <div class="ctrl"><div class="s tap" id="prev">⏮</div><div class="p tap" id="play">${S.playing ? '❚❚' : '▶'}</div><div class="s tap" id="next">⏭</div></div>
+  </div>
+  <div class="sect"><p class="lb">القارئ</p><div class="rchips">${REC.map((r, k) => `<div class="rc tap ${k === S.ward.rec ? 'on' : ''}" data-rec="${k}">${r.n}</div>`).join('')}</div></div>
+  <div class="sect"><p class="lb">التكرار</p><div class="reps">${[1, 2, 3, 5, 10].map(n => `<div class="tap ${n === S.ward.rep ? 'on' : ''}" data-rep="${n}">${num(n)}</div>`).join('')}</div></div>
+  ${tabbar('listen')}</div>`;
+}
+
+function boxCard(juz) {
+  const done = Math.min(30, juz);
+  return `<div class="boxc">
+    <div class="spread"><div style="font-size:12.5px;font-weight:600">صندوق الحفظ</div><div class="chip">${num(done)} أجزاء</div></div>
+    <div class="rail">${Array.from({ length: 30 }, (_, k) => `<div class="c ${k + 1 < done ? 'done' : k + 1 === done ? 'last' : ''}">${num(k + 1)}</div>`).join('')}</div>
+    <div class="legend"><span><i style="background:#e9eeff"></i>محفوظ</span><span><i style="background:#3b62ff"></i>آخر جزء وصله</span><span><i style="background:#f4f6fb"></i>لسه</span></div>
+    <div class="stat">
+      <div><b class="mono">${num(done * 208)}</b><span>آية محفوظة</span></div>
+      <div><b class="mono">${num(done)}</b><span>أجزاء</span></div>
+      <div><b class="mono">${num(Math.round(done / 30 * 100))}٪</b><span>من المصحف</span></div>
+    </div>
+  </div>`;
+}
+
+function suggCard(s) {
+  const w = S.ward;
+  const txt = s && s.sugg ? s.sugg : `اسمع الآيات ${num(w.f)}–${num(w.t)} ${num(w.rep)} مرات مع ${REC[w.rec].n}، وبعدها احفظ الآيتين الأولى والثانية.`;
+  return `<div class="sg"><div class="top"><span class="dot"></span><b>اقتراح الأستاذ</b><span>آخر تحديث اليوم</span></div><p>${txt}</p></div>`;
+}
+
+function screenBox() {
+  const s = students[S.student] || students[0];
+  return `<div class="screen">${appbar('صندوق الحفظ', s.n, s.n[0])}
+  <div class="body">
+    <div class="hdr"><h1>${s.n}</h1><div class="sub">ورد اليوم جاهز · الجزء ${num(S.juz)}</div></div>
+    ${boxCard(s.juz)}
+    ${suggCard(s)}
+    <div class="actions"><div class="btn primary tap" id="openward">افتح الورد</div><div class="btn ghost tap" data-go="listen">استمع</div></div>
+  </div>${tabbar('box')}</div>`;
+}
+
+function screenParent() {
+  const s = students[S.student] || students[0];
+  const days = [['السبت', 1], ['الأحد', 1], ['الاتنين', 0], ['التلات', 1], ['الأربع', 1], ['الخميس', 0], ['الجمعة', 1]];
+  return `<div class="screen">${appbar('متابعة ولي الأمر', 'ولي الأمر', 'و')}
+  <div class="body">
+    <div class="who"><div class="av2">${s.n[0]}</div><div><b>${s.n}</b><span>صندوق الحفظ · الجزء ${num(S.juz)}</span></div><div class="tag">ولي الأمر</div></div>
+    ${boxCard(s.juz)}
+    ${suggCard(s)}
+    <div class="week"><div class="wtop"><b>التزام آخر ٧ أيام</b><span class="mono">${num(days.filter(d => d[1]).length)} من ${num(7)}</span></div>
+      <div class="wdays">${days.map(([d, ok]) => `<div class="${ok ? 'ok' : 'miss'}"><i>${ok ? '✓' : '!'}</i>${d}</div>`).join('')}</div></div>
+    <div class="actions"><div class="btn primary tap" data-go="listen">استمع للورد</div><div class="btn ghost tap" id="share">شارك</div></div>
+    <p style="text-align:center;font-size:10.5px;color:#98a2b3;margin:12px 0 0">الصندوق والاقتراح من الأستاذ — بيتحدّثوا لوحدهم</p>
+  </div>${tabbar('box')}</div>`;
+}
+
+/* ---------------- router ---------------- */
+
+function go(route) {
+  S.route = route;
+  history.replaceState(null, '', '#' + route);
+  render();
+}
+
+async function render() {
+  const r = S.route;
+  if (r === 'login') { app().innerHTML = screenLogin(); bindLogin(); return; }
+  if (r === 'roles') { app().innerHTML = screenRoles(); bindRoles(); return; }
+  if (r === 'teacher') { app().innerHTML = screenTeacher(); bindTeacher(); return; }
+  if (r === 'pick') { app().innerHTML = screenPick(); bindPick(); return; }
+  if (r === 'box') { app().innerHTML = screenBox(); bindBox(); return; }
+  if (r === 'parent') { app().innerHTML = screenParent(); bindParent(); return; }
+  if (r === 'read') {
+    app().innerHTML = screenRead(cache[S.ward.s]);
+    bindRead();
+    const a = await text(S.ward.s);
+    if (S.route === 'read') { app().innerHTML = screenRead(a); bindRead(); }
+    return;
+  }
+  if (r === 'play') {
+    app().innerHTML = screenPlay(cache[S.ward.s]);
+    bindPlay();
+    const a = await text(S.ward.s);
+    if (S.route === 'play') { app().innerHTML = screenPlay(a); bindPlay(); }
+    return;
+  }
+  go('login');
+}
+
+/* ---------------- binders ---------------- */
+
+function bindTabbar() {
+  $$('[data-go]').forEach(el => el.onclick = () => {
+    const k = el.dataset.go;
+    if (k === 'box') go(S.role === 'parent' ? 'parent' : S.role === 'teacher' ? 'teacher' : 'box');
+    else if (k === 'ward') go(S.role === 'teacher' ? 'pick' : 'read');
+    else go('play');
+  });
+}
+
+function bindLogin() {
+  const send = $('#send');
+  send.onclick = () => {
+    const p = $('#phone').value.trim();
+    if (p.length < 8) { $('#err').textContent = 'اكتب رقم موبايل صحيح'; return; }
+    S.phone = p;
+    $('#step2').style.display = 'block';
+    $('#err').textContent = '';
+    send.textContent = 'أعد إرسال الكود';
+  };
+  $('#verify').onclick = () => {
+    const c = $('#code').value.trim();
+    if (c !== '1234' && c !== '١٢٣٤') { $('#err').textContent = 'الكود غلط — جرّب ١٢٣٤'; return; }
+    store.set('phone', S.phone);
+    go('roles');
+  };
+  $('#google').onclick = () => go('roles');
+}
+
+function bindRoles() {
+  $$('[data-role]').forEach(el => el.onclick = () => {
+    S.role = el.dataset.role;
+    store.set('role', S.role);
+    go(S.role === 'teacher' ? 'teacher' : S.role === 'parent' ? 'parent' : 'box');
+  });
+}
+
+function bindTeacher() {
+  bindTabbar();
+  $$('[data-student]').forEach(el => el.onclick = () => {
+    S.student = +el.dataset.student; S.forStudent = true; go('pick');
+  });
+  $$('[data-pick]').forEach(el => el.onclick = () => { S.forStudent = true; go('pick'); });
+  const add = $('#addstu');
+  if (add) add.onclick = () => { students.push({ n: 'طالب جديد', juz: 0, st: 'new', d: 'النهاردة', sugg: null }); store.set('students', students); render(); };
+}
+
+function bindPick() {
+  bindTabbar();
+  $$('[data-juz]').forEach(el => el.onclick = () => { S.juz = +el.dataset.juz; S.ward.f = 1; S.ward.t = 5; render(); });
+  $$('[data-surah]').forEach(el => el.onclick = () => {
+    S.ward.s = +el.dataset.surah; S.ward.f = 1;
+    S.ward.t = Math.min(5, surahAyahs(S.ward.s)); render();
+  });
+  $$('[data-step]').forEach(el => el.onclick = () => {
+    const k = el.dataset.step, max = surahAyahs(S.ward.s);
+    if (k === 'f+') S.ward.f = Math.min(S.ward.t, S.ward.f + 1);
+    if (k === 'f-') S.ward.f = Math.max(1, S.ward.f - 1);
+    if (k === 't+') S.ward.t = Math.min(max, S.ward.t + 1);
+    if (k === 't-') S.ward.t = Math.max(S.ward.f, S.ward.t - 1);
+    render();
+  });
+  $('#start').onclick = () => {
+    S.cur = S.ward.f;
+    if (S.forStudent && S.role === 'teacher') {
+      const s = students[S.student];
+      s.sugg = `اسمع الآيات ${num(S.ward.f)}–${num(S.ward.t)} ${num(S.ward.rep)} مرات مع ${REC[S.ward.rec].n}، وبعدها احفظها.`;
+      s.st = 'wait'; s.d = 'النهاردة';
+      store.set('students', students);
+      S.forStudent = false;
+      go('teacher');
+      return;
+    }
+    go('read');
+  };
+}
+
+function bindBox() {
+  bindTabbar();
+  $('#openward').onclick = () => { S.cur = S.ward.f; go('read'); };
+}
+
+function bindParent() {
+  bindTabbar();
+  const sh = $('#share');
+  if (sh) sh.onclick = async () => {
+    const url = location.origin + location.pathname + '#parent';
+    try { if (navigator.share) await navigator.share({ title: 'صندوق ' + students[S.student].n, url }); else { await navigator.clipboard.writeText(url); sh.textContent = 'اتنسخ ✓'; } }
+    catch (e) { sh.textContent = 'اتنسخ ✓'; }
+  };
+}
+
+function bindRead() {
+  bindTabbar();
+  $('#openplay').onclick = () => go('play');
+}
+
+function bindPlay() {
+  bindTabbar();
+  $('#closeplay').onclick = () => go('read');
+  $$('[data-rec]').forEach(el => el.onclick = () => { S.ward.rec = +el.dataset.rec; stop(); render(); });
+  $$('[data-rep]').forEach(el => el.onclick = () => { S.ward.rep = +el.dataset.rep; render(); });
+  $('#prev').onclick = () => { S.cur = Math.max(S.ward.f, S.cur - 1); stop(); render(); };
+  $('#next').onclick = () => { S.cur = Math.min(S.ward.t, S.cur + 1); stop(); render(); };
+  $('#play').onclick = () => S.playing ? pause() : play();
+  const bar = $('#bar');
+  if (bar) bar.onclick = e => {
+    const r = bar.getBoundingClientRect();
+    const p = 1 - (e.clientX - r.left) / r.width;
+    if (audio.duration) audio.currentTime = Math.min(audio.duration, Math.max(0, p * audio.duration));
+  };
+  if (audio.src && !audio.paused) $('#play').textContent = '❚❚';
+  tick();
+}
+
+function play() {
+  if (!audio.src || !audio.src.includes(String(S.ward.s).padStart(3, '0') + String(S.cur).padStart(3, '0'))) {
+    audio.src = ayahUrl(S.ward.s, S.cur);
+  }
+  repLeft = S.ward.rep;
+  audio.play().catch(() => {});
+  S.playing = true;
+  const b = $('#play'); if (b) b.textContent = '❚❚';
+}
+function pause() { audio.pause(); S.playing = false; const b = $('#play'); if (b) b.textContent = '▶'; }
+function stop() { audio.pause(); S.playing = false; }
+
+audio.addEventListener('ended', () => {
+  if (repLeft > 1) { repLeft--; audio.currentTime = 0; audio.play().catch(() => {}); return; }
+  if (S.cur < S.ward.t) { S.cur++; repLeft = S.ward.rep; audio.src = ayahUrl(S.ward.s, S.cur); audio.play().catch(() => {}); render(); return; }
+  S.playing = false; render();
+});
+
+function fmt(t) {
+  if (!isFinite(t)) t = 0;
+  const m = Math.floor(t / 60), s = Math.floor(t % 60);
+  return num(m) + ':' + num(s).padStart(2, '٠');
+}
+function tick() {
+  const f = $('#fill'), k = $('#knob'), t0 = $('#t0'), t1 = $('#t1');
+  if (!f) return;
+  const d = audio.duration || 0, c = audio.currentTime || 0;
+  const p = d ? (c / d) * 100 : 0;
+  f.style.width = p + '%';
+  if (k) k.style.insetInlineStart = p + '%';
+  if (t0) t0.textContent = fmt(c);
+  if (t1) t1.textContent = fmt(d);
+}
+audio.addEventListener('timeupdate', tick);
+audio.addEventListener('loadedmetadata', tick);
+
+/* ---------------- boot ---------------- */
+
+(async function boot() {
+  const q = new URLSearchParams(location.search).get('r');
+  const route = q || (location.hash || '').replace('#', '');
+  try { META = await (await fetch('meta.json')).json(); } catch (e) { META = { surahs: [[67, 'الملك', 30]], juzSurahs: { '29': [67] } }; }
+  try { FALLBACK = await (await fetch('mulk.json')).json(); } catch (e) { FALLBACK = []; }
+  S.role = store.get('role', null);
+  if (['login', 'roles', 'teacher', 'pick', 'read', 'play', 'box', 'parent'].includes(route)) {
+    S.route = route;
+  } else {
+    S.route = S.role ? (S.role === 'teacher' ? 'teacher' : S.role === 'parent' ? 'parent' : 'box') : 'login';
+  }
+  if (S.route === 'box' || S.route === 'parent') S.juz = (students[S.student] || students[0]).juz || 29;
+  render();
+})();
