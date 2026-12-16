@@ -40,7 +40,7 @@ let META = null, FALLBACK = [], cache = {};
 
 const API = window.MUHFZ_API || { url: '', key: '' };
 const serverOn = () => !!API.url;
-const T = { token: store.get('token', null), role: store.get('trole', null), name: store.get('tname', null), students: [] };
+const T = { token: null, role: null, name: null, students: [] };
 let STU = null;
 
 async function rpc(fn, body) {
@@ -66,6 +66,10 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('muhfz:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('muhfz:' + k, JSON.stringify(v)); } catch (e) {} },
 };
+
+T.token = store.get('token', null);
+T.role = store.get('trole', null);
+T.name = store.get('tname', null);
 
 let students = store.get('students', null) || SEED.map(s => ({ ...s, sugg: null }));
 
