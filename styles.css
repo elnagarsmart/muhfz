@@ -313,3 +313,6 @@ input,button{font-family:inherit}
 .rchips{display:flex;flex-wrap:wrap;gap:7px}
 
 .hero h1{color:var(--ink)}
+
+.body{display:flex;flex-direction:column;min-height:0}
+.page{flex:1;min-height:0}
