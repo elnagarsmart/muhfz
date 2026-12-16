@@ -67,19 +67,31 @@ async function text(s) {
   try {
     const r = await fetch(`https://api.alquran.cloud/v1/surah/${s}/quran-uthmani`);
     const j = await r.json();
-    const B = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
     cache[s] = j.data.ayahs.map((a, i) => {
       let t = a.text;
-      if (i === 0 && s !== 1 && s !== 9) {
-        const k = t.indexOf('بِسْمِ');
-        if (k === 0) t = t.slice(t.indexOf(' ', 12) + 1);
-      }
+      if (i === 0 && s !== 1 && s !== 9) t = stripBasmala(t);
       return t.trim();
     });
   } catch (e) {
     if (!cache[s]) cache[s] = FALLBACK;
   }
   return cache[s] || [];
+}
+
+
+const HARAKAT = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+const HARAKAT1 = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/;
+function norm(t) { return t.replace(HARAKAT, '').replace(/[ٱأإآ]/g, 'ا').replace(/\s+/g, ''); }
+function stripBasmala(t) {
+  const target = 'بسماللهالرحمنالرحيم';
+  if (!norm(t).startsWith(target)) return t;
+  let letters = 0, i = 0;
+  for (; i < t.length && letters < target.length; i++) {
+    const ch = t[i];
+    if (ch.trim() && !HARAKAT1.test(ch)) letters++;
+  }
+  while (i < t.length && (t[i].trim() === '' || HARAKAT1.test(t[i]))) i++;
+  return t.slice(i).trim();
 }
 
 function tabbar(active) {
@@ -134,9 +146,10 @@ function screenRoles() {
 
 function screenTeacher() {
   const waiting = students.filter(s => s.st === 'wait').length;
+  const counter = `${num(students.length)} طالب · ${num(waiting)} مستنيين الاقتراح`;
   return `<div class="screen">${appbar('حلقة الشيخ مروان', 'أستاذ', 'أ')}
   <div class="body">
-    <div class="hdr"><h1>طلابي</h1><span class="cnt mono">${num(students.length)} طالب · ${num(waiting)} مستنيين اقتراح</span></div>
+    <div class="hdr"><h1>طلابي</h1><span class="cnt mono">${counter}</span></div>
     <div class="search">ابحث باسم الطالب…</div>
     <div class="scroll" style="max-height:calc(100% - 150px)">
     ${students.map((s, i) => `<div class="stu tap" data-student="${i}"><div class="av">${s.n[0]}</div>
