@@ -272,3 +272,6 @@ input,button{font-family:inherit}
 
 .body{display:flex;flex-direction:column;min-height:0}
 .page{flex:1;min-height:0}
+.codebox{flex:1;background:#f4f6fb;border-radius:12px;padding:8px 10px}
+.codebox span{font-size:10px;color:var(--muted);display:block;margin-bottom:2px}
+.codebox b{font-size:15px;letter-spacing:.14em;color:var(--ink)}

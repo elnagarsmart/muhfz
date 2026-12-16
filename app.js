@@ -38,6 +38,30 @@ const S = {
 
 let META = null, FALLBACK = [], cache = {};
 
+const API = window.MUHFZ_API || { url: '', key: '' };
+const serverOn = () => !!API.url;
+const T = { token: store.get('token', null), role: store.get('trole', null), name: store.get('tname', null), students: [] };
+let STU = null;
+
+async function rpc(fn, body) {
+  const r = await fetch(`${API.url}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { apikey: API.key, Authorization: 'Bearer ' + API.key, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  });
+  try { return await r.json(); } catch (e) { return { ok: false, error: 'net' }; }
+}
+function saveSession(res) {
+  T.token = res.token; T.role = res.role; T.name = res.name;
+  store.set('token', T.token); store.set('trole', T.role); store.set('tname', T.name);
+}
+function link(code) { return location.origin + location.pathname + '#/c/' + code; }
+function shareLink(code, name) {
+  const url = link(code);
+  if (navigator.share) return navigator.share({ title: name, url }).catch(() => {});
+  return navigator.clipboard.writeText(url).catch(() => {});
+}
+
 const store = {
   get(k, d) { try { const v = localStorage.getItem('muhfz:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('muhfz:' + k, JSON.stringify(v)); } catch (e) {} },
@@ -244,12 +268,12 @@ function boxCard(juz) {
 
 function suggCard(s) {
   const w = S.ward;
-  const txt = s && s.sugg ? s.sugg : `اسمع الآيات ${num(w.f)}–${num(w.t)} ${num(w.rep)} مرات مع ${REC[w.rec].n}، وبعدها احفظ الآيتين الأولى والثانية.`;
+  const txt = (serverOn() && STU && STU.student.suggestion) ? STU.student.suggestion : (s && s.sugg ? s.sugg : `اسمع الآيات ${num(w.f)}–${num(w.t)} ${num(w.rep)} مرات مع ${REC[w.rec].n}، وبعدها احفظ الآيتين الأولى والثانية.`);
   return `<div class="sg"><div class="top"><span class="dot"></span><b>اقتراح الأستاذ</b><span>آخر تحديث اليوم</span></div><p>${txt}</p></div>`;
 }
 
 function screenBox() {
-  const s = students[S.student] || students[0];
+  const s = (serverOn() && STU) ? { n: STU.student.name, juz: STU.student.juz } : (students[S.student] || students[0]);
   return `<div class="screen">${appbar('صندوق الحفظ', s.n, s.n[0])}
   <div class="body">
     <div class="hdr"><h1>${s.n}</h1><div class="sub">ورد اليوم جاهز · الجزء ${num(S.juz)}</div></div>
@@ -260,7 +284,7 @@ function screenBox() {
 }
 
 function screenParent() {
-  const s = students[S.student] || students[0];
+  const s = (serverOn() && STU) ? { n: STU.student.name, juz: STU.student.juz } : (students[S.student] || students[0]);
   const days = [['السبت', 1], ['الأحد', 1], ['الاتنين', 0], ['التلات', 1], ['الأربع', 1], ['الخميس', 0], ['الجمعة', 1]];
   return `<div class="screen">${appbar('متابعة ولي الأمر', 'ولي الأمر', 'و')}
   <div class="body">
@@ -274,6 +298,39 @@ function screenParent() {
   </div>${tabbar('box')}</div>`;
 }
 
+
+function screenTeacherServer() {
+  const wait = T.students.filter(s => !s.suggestion).length;
+  const rows = T.students.map((s, i) => `<div class="stu tap" data-ss="${i}"><div class="av">${s.name[0] || 'ط'}</div>
+    <div class="inf"><b>${s.name}</b><div class="rail3">${Array.from({ length: 15 }, (_, k) => `<i class="${k < Math.min(15, Math.round((s.juz || 0) / 30 * 15)) ? 'on' : ''}"></i>`).join('')}</div></div>
+    <div class="rt"><b class="${s.suggestion ? '' : 'wait'}">${s.suggestion ? 'اقتراح جديد' : 'مستني اقتراح'}</b><span>${s.student_code || ''}</span></div></div>`).join('');
+  return `<div class="screen">${appbar(T.name || 'أستاذ', 'أستاذ', 'أ')}
+  <div class="body">
+    <div class="hdr"><h1>طلابي</h1><span class="cnt mono">${num(T.students.length)} طالب · ${num(wait)} مستنيين الاقتراح</span></div>
+    <div class="addbar" style="margin:2px 0 12px"><div class="btn primary tap" id="codes">الأكواد واللينكات</div><div class="btn ghost tap" id="addstu2">+ طالب</div></div>
+    <div class="scroll" style="max-height:calc(100% - 190px)">${rows || '<p class="lede" style="margin-top:30px">مفيش طلاب لسه — دوس «+ طالب».</p>'}</div>
+  </div>${tabbar('box')}</div>`;
+}
+
+function screenCodes() {
+  const card = (s) => `<div class="card pad" style="margin-bottom:10px">
+    <div class="spread"><b style="font-size:14px">${s.name}</b><span class="mono" style="font-size:11px;color:var(--muted)">${num(s.juz || 0)} أجزاء</span></div>
+    <div class="row" style="margin-top:10px;gap:8px">
+      <div class="codebox"><span>كود الطالب</span><b class="mono">${s.student_code || '—'}</b></div>
+      <div class="tap btn ghost" style="height:42px;flex:0 0 auto;padding:0 14px;font-size:12px" data-share="${s.student_code || ''}" data-who="${s.name}">شارك</div>
+    </div>
+    <div class="row" style="margin-top:8px;gap:8px">
+      <div class="codebox"><span>كود ولي الأمر</span><b class="mono">${s.parent_code || '—'}</b></div>
+      <div class="tap btn ghost" style="height:42px;flex:0 0 auto;padding:0 14px;font-size:12px" data-share="${s.parent_code || ''}" data-who="${s.name}">شارك</div>
+    </div></div>`;
+  return `<div class="screen">${appbar('الأكواد واللينكات', 'أستاذ', 'أ')}
+  <div class="body">
+    <h1 style="font-size:21px;margin-top:6px">أكواد الطلاب</h1>
+    <p class="lede" style="margin-bottom:14px">كل طالب ليه كودين: واحد ليه وواحد لولي أمره. دوس «شارك» وابعت اللينك، بيفتح على طول.</p>
+    <div class="scroll" style="max-height:calc(100% - 200px)">${T.students.map(card).join('') || '<p class="lede">مفيش طلاب لسه.</p>'}</div>
+  </div>${tabbar('box')}</div>`;
+}
+
 /* ---------------- router ---------------- */
 
 function go(route) {
@@ -282,14 +339,47 @@ function go(route) {
   render();
 }
 
+
+async function loadTeacher() {
+  const res = await rpc('teacher_data', { p_token: T.token });
+  if (res && res.ok) { T.name = res.teacher; T.students = res.students || []; return true; }
+  return false;
+}
+async function loadStudent() {
+  const res = await rpc('student_data', { p_token: T.token });
+  if (res && res.ok) {
+    STU = res;
+    S.ward = { s: res.student.surah, f: res.student.from, t: res.student.to, rec: res.student.reciter, rep: res.student.repeat };
+    S.juz = res.student.juz || 29;
+    return true;
+  }
+  return false;
+}
+
 async function render() {
   const r = S.route;
   if (r === 'login') { app().innerHTML = screenLogin(); bindLogin(); return; }
   if (r === 'roles') { app().innerHTML = screenRoles(); bindRoles(); return; }
-  if (r === 'teacher') { app().innerHTML = screenTeacher(); bindTeacher(); return; }
+  if (r === 'teacher') {
+    if (serverOn() && T.token) {
+      app().innerHTML = screenTeacherServer(); bindTeacherServer();
+      if (await loadTeacher()) { app().innerHTML = screenTeacherServer(); bindTeacherServer(); }
+      return;
+    }
+    app().innerHTML = screenTeacher(); bindTeacher(); return;
+  }
+  if (r === 'codes') { app().innerHTML = screenCodes(); bindCodes(); return; }
   if (r === 'pick') { app().innerHTML = screenPick(); bindPick(); return; }
-  if (r === 'box') { app().innerHTML = screenBox(); bindBox(); return; }
-  if (r === 'parent') { app().innerHTML = screenParent(); bindParent(); return; }
+  if (r === 'box') {
+    app().innerHTML = screenBox(); bindBox();
+    if (serverOn() && !STU && T.token) { if (await loadStudent()) { app().innerHTML = screenBox(); bindBox(); } }
+    return;
+  }
+  if (r === 'parent') {
+    app().innerHTML = screenParent(); bindParent();
+    if (serverOn() && !STU && T.token) { if (await loadStudent()) { app().innerHTML = screenParent(); bindParent(); } }
+    return;
+  }
   if (r === 'read') {
     app().innerHTML = screenRead(cache[S.ward.s]);
     bindRead();
@@ -355,6 +445,28 @@ function bindTeacher() {
   if (add) add.onclick = () => { students.push({ n: 'طالب جديد', juz: 0, st: 'new', d: 'النهاردة', sugg: null }); store.set('students', students); render(); };
 }
 
+
+function bindTeacherServer() {
+  bindTabbar();
+  $$('[data-ss]').forEach(el => el.onclick = () => { S.student = +el.dataset.ss; S.forStudent = true; go('pick'); });
+  const c = $('#codes'); if (c) c.onclick = () => go('codes');
+  const a = $('#addstu2');
+  if (a) a.onclick = async () => {
+    const name = prompt('اسم الطالب');
+    if (!name) return;
+    await rpc('new_student', { p_token: T.token, p_name: name });
+    if (await loadTeacher()) { app().innerHTML = screenTeacherServer(); bindTeacherServer(); }
+  };
+}
+function bindCodes() {
+  bindTabbar();
+  $$('[data-share]').forEach(el => el.onclick = () => {
+    const code = el.dataset.share; if (!code) return;
+    el.textContent = 'اتنسخ ✓';
+    shareLink(code, el.dataset.who);
+  });
+}
+
 function bindPick() {
   bindTabbar();
   $$('[data-juz]').forEach(el => el.onclick = () => { S.juz = +el.dataset.juz; S.ward.f = 1; S.ward.t = 5; render(); });
@@ -372,6 +484,13 @@ function bindPick() {
   });
   $('#start').onclick = () => {
     S.cur = S.ward.f;
+    if (S.forStudent && serverOn()) {
+      const st = T.students[S.student];
+      const text = `اسمع الآيات ${num(S.ward.f)}–${num(S.ward.t)} ${num(S.ward.rep)} مرات مع ${REC[S.ward.rec].n}، وبعدها احفظها.`;
+      rpc('set_suggestion', { p_token: T.token, p_student: st.id, p_surah: S.ward.s, p_from: S.ward.f, p_to: S.ward.t, p_reciter: S.ward.rec, p_repeat: S.ward.rep, p_text: text })
+        .then(() => { S.forStudent = false; go('teacher'); });
+      return;
+    }
     if (S.forStudent && S.role === 'teacher') {
       const s = students[S.student];
       s.sugg = `اسمع الآيات ${num(S.ward.f)}–${num(S.ward.t)} ${num(S.ward.rep)} مرات مع ${REC[S.ward.rec].n}، وبعدها احفظها.`;
@@ -466,6 +585,21 @@ audio.addEventListener('loadedmetadata', tick);
   const route = q || (location.hash || '').replace('#', '');
   try { META = await (await fetch('meta.json')).json(); } catch (e) { META = { surahs: [[67, 'الملك', 30]], juzSurahs: { '29': [67] } }; }
   try { FALLBACK = await (await fetch('mulk.json')).json(); } catch (e) { FALLBACK = []; }
+  const pathCode = (location.hash.match(/#\/c\/([A-Za-z0-9]+)/) || [])[1] || new URLSearchParams(location.search).get('c');
+  if (serverOn() && pathCode) {
+    const res = await rpc('redeem_code', { p_code: pathCode });
+    if (res && res.ok) {
+      saveSession(res);
+      S.role = res.role;
+      if (res.role === 'teacher') { await loadTeacher(); S.route = 'teacher'; render(); return; }
+      await loadStudent(); S.route = res.role === 'parent' ? 'parent' : 'box'; render(); return;
+    }
+  }
+  if (serverOn() && T.token) {
+    S.role = T.role;
+    if (T.role === 'teacher') { await loadTeacher(); S.route = 'teacher'; render(); return; }
+    await loadStudent(); S.route = T.role === 'parent' ? 'parent' : 'box'; render(); return;
+  }
   S.role = store.get('role', null);
   if (['login', 'roles', 'teacher', 'pick', 'read', 'play', 'box', 'parent'].includes(route)) {
     S.route = route;
