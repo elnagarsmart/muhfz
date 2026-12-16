@@ -86,6 +86,12 @@ function ayahUrl(s, a) {
 }
 
 function wardCount() { return S.ward.t - S.ward.f + 1; }
+function ayahHtml(t, n) {
+  const parts = String(t).trim().split(/\s+/);
+  const tail = parts.length > 2 ? parts.splice(-2).join(' ') : parts.join(' ');
+  const head = parts.length > 2 ? parts.join(' ') + ' ' : '';
+  return `<p class="ayah">${head}<span class="tail">${tail} <span class="num">${num(n)}</span></span></p>`;
+}
 function surahName(n) { const s = META && META.surahs.find(x => x[0] === n); return s ? s[1] : ''; }
 function surahAyahs(n) { const s = META && META.surahs.find(x => x[0] === n); return s ? s[2] : 0; }
 
@@ -225,7 +231,7 @@ function screenRead(ayahs) {
   const c = S.cur;
   const from = Math.max(S.ward.f, c - 1), to = Math.min(S.ward.t, c + 1);
   const body = (ayahs || []).map((t, i) => ({ t, n: S.ward.f + i })).filter(x => x.n >= from && x.n <= to)
-    .map(x => `<p class="ayah">${x.t} <span class="num">${num(x.n)}</span></p>`).join('');
+    .map(x => ayahHtml(x.t, x.n)).join('');
   const rec = REC[S.ward.rec].n;
   return `<div class="screen">${appbar(`${surahName(S.ward.s)} · الجزء ${num(S.juz)}`, 'عبد الرحمن', 'ع')}
   <div class="body">
