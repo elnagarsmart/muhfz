@@ -86,6 +86,18 @@ function ayahUrl(s, a) {
 }
 
 function wardCount() { return S.ward.t - S.ward.f + 1; }
+function savePos() { store.set('pos', { s: S.ward.s, f: S.ward.f, t: S.ward.t, cur: S.cur, rec: S.ward.rec, rep: S.ward.rep, juz: S.juz }); }
+function nextSurah() {
+  const list = (META && META.juzSurahs[String(S.juz)]) || [];
+  const i = list.indexOf(S.ward.s);
+  if (i >= 0 && i < list.length - 1) { S.ward.s = list[i + 1]; S.ward.f = 1; S.ward.t = Math.min(5, surahAyahs(S.ward.s)); S.cur = 1; return true; }
+  if (S.juz < 30) {
+    S.juz += 1;
+    const l2 = (META && META.juzSurahs[String(S.juz)]) || [];
+    if (l2.length) { S.ward.s = l2[0]; S.ward.f = 1; S.ward.t = Math.min(5, surahAyahs(S.ward.s)); S.cur = 1; return true; }
+  }
+  return false;
+}
 function ayahHtml(t, n) {
   const parts = String(t).trim().split(/\s+/);
   const tail = parts.length > 2 ? parts.splice(-2).join(' ') : parts.join(' ');
@@ -241,6 +253,12 @@ function screenRead(ayahs) {
       ${S.ward.s !== 1 && S.ward.s !== 9 ? '<div class="basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>' : ''}
       ${body || '<div class="basmala" style="margin-top:40px">بنجهّز النص…</div>'}
       <div class="fade"></div>
+    </div>
+    <div class="navrow">
+      <div class="navbtn tap ${c <= S.ward.f ? 'off' : ''}" id="preva">‹ السابقة</div>
+      ${c >= S.ward.t
+        ? `<div class="navbtn primary tap" id="nexts">السورة اللي بعدها ›</div>`
+        : `<div class="navbtn tap" id="nexta">الآية اللي بعدها ›</div>`}
     </div>
     <div class="mini tap" id="openplay"><div class="pb">${S.playing ? '❚❚' : '▶'}</div><div><div class="m1">${rec}</div><div class="m2">الآية ${num(c)} من ${num(wardCount())} · تكرار ${num(S.ward.rep)} مرات</div></div><div class="rr">تكرار ${num(S.ward.rep)}</div></div>
   </div>${tabbar('ward')}</div>`;
@@ -493,7 +511,7 @@ function bindPick() {
     render();
   });
   $('#start').onclick = () => {
-    S.cur = S.ward.f;
+    S.cur = S.ward.f; savePos();
     if (S.forStudent && serverOn()) {
       const st = T.students[S.student];
       const text = `اسمع الآيات ${num(S.ward.f)}–${num(S.ward.t)} ${num(S.ward.rep)} مرات مع ${REC[S.ward.rec].n}، وبعدها احفظها.`;
@@ -532,6 +550,10 @@ function bindParent() {
 function bindRead() {
   bindTabbar();
   $('#openplay').onclick = () => go('play');
+  const pa = $('#preva'), na = $('#nexta'), ns = $('#nexts');
+  if (pa) pa.onclick = () => { if (S.cur > S.ward.f) { S.cur--; savePos(); render(); } };
+  if (na) na.onclick = () => { if (S.cur < S.ward.t) { S.cur++; savePos(); render(); } };
+  if (ns) ns.onclick = () => { if (nextSurah()) { savePos(); render(); } };
 }
 
 function bindPlay() {
@@ -539,8 +561,8 @@ function bindPlay() {
   $('#closeplay').onclick = () => go('read');
   $$('[data-rec]').forEach(el => el.onclick = () => { S.ward.rec = +el.dataset.rec; stop(); render(); });
   $$('[data-rep]').forEach(el => el.onclick = () => { S.ward.rep = +el.dataset.rep; render(); });
-  $('#prev').onclick = () => { S.cur = Math.max(S.ward.f, S.cur - 1); stop(); render(); };
-  $('#next').onclick = () => { S.cur = Math.min(S.ward.t, S.cur + 1); stop(); render(); };
+  $('#prev').onclick = () => { S.cur = Math.max(S.ward.f, S.cur - 1); stop(); savePos(); render(); };
+  $('#next').onclick = () => { S.cur = Math.min(S.ward.t, S.cur + 1); stop(); savePos(); render(); };
   $('#play').onclick = () => S.playing ? pause() : play();
   const bar = $('#bar');
   if (bar) bar.onclick = e => {
@@ -610,6 +632,8 @@ audio.addEventListener('loadedmetadata', tick);
     if (T.role === 'teacher') { await loadTeacher(); S.route = 'teacher'; render(); return; }
     await loadStudent(); S.route = T.role === 'parent' ? 'parent' : 'box'; render(); return;
   }
+  const pos = store.get('pos', null);
+  if (pos && pos.s) { S.ward = { s: pos.s, f: pos.f, t: pos.t, rec: pos.rec ?? 0, rep: pos.rep ?? 3 }; S.cur = pos.cur || pos.f; S.juz = pos.juz || 29; }
   S.role = store.get('role', null);
   if (['login', 'roles', 'teacher', 'pick', 'read', 'play', 'box', 'parent'].includes(route)) {
     S.route = route;
