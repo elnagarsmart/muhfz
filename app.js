@@ -197,7 +197,7 @@ function screenTeacher() {
   <div class="body">
     <div class="hdr"><h1>طلابي</h1><span class="cnt mono">${counter}</span></div>
     <div class="search">ابحث باسم الطالب…</div>
-    <div class="scroll" style="max-height:calc(100% - 150px)">
+    <div class="scroll" style="max-height:calc(100% - 200px);padding-bottom:6px">
     ${students.map((s, i) => `<div class="stu tap" data-student="${i}"><div class="av">${s.n[0]}</div>
       <div class="inf"><b>${s.n}</b><div class="rail3">${Array.from({ length: 15 }, (_, k) => `<i class="${k < Math.min(15, Math.round(s.juz / 30 * 15)) ? 'on' : ''}"></i>`).join('')}</div></div>
       <div class="rt"><b class="${s.st === 'wait' ? 'wait' : s.st === 'done' ? 'done' : ''}">${s.st === 'new' ? 'اقتراح جديد' : s.st === 'wait' ? 'مستني اقتراح' : 'خلص الجزء'}</b><span>${s.d}</span></div></div>`).join('')}
@@ -336,7 +336,7 @@ function screenTeacherServer() {
   <div class="body">
     <div class="hdr"><h1>طلابي</h1><span class="cnt mono">${num(T.students.length)} طالب · ${num(wait)} مستنيين الاقتراح</span></div>
     <div class="addbar" style="margin:2px 0 12px"><div class="btn primary tap" id="codes">الأكواد واللينكات</div><div class="btn ghost tap" id="addstu2">+ طالب</div></div>
-    <div class="scroll" style="max-height:calc(100% - 190px)">${rows || '<p class="lede" style="margin-top:30px">مفيش طلاب لسه — دوس «+ طالب».</p>'}</div>
+    <div class="scroll" style="max-height:calc(100% - 210px);padding-bottom:6px">${rows || '<p class="lede" style="margin-top:30px">مفيش طلاب لسه — دوس «+ طالب».</p>'}</div>
   </div>${tabbar('box')}</div>`;
 }
 
@@ -355,7 +355,7 @@ function screenCodes() {
   <div class="body">
     <h1 style="font-size:21px;margin-top:6px">أكواد الطلاب</h1>
     <p class="lede" style="margin-bottom:14px">كل طالب ليه كودين: واحد ليه وواحد لولي أمره. دوس «شارك» وابعت اللينك، بيفتح على طول.</p>
-    <div class="scroll" style="max-height:calc(100% - 200px)">${T.students.map(card).join('') || '<p class="lede">مفيش طلاب لسه.</p>'}</div>
+    <div class="scroll" style="max-height:calc(100% - 220px);padding-bottom:6px">${T.students.map(card).join('') || '<p class="lede">مفيش طلاب لسه.</p>'}</div>
   </div>${tabbar('box')}</div>`;
 }
 
