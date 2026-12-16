@@ -40,7 +40,7 @@ h1{font-size:23px;line-height:1.35;margin:0 0 6px;letter-spacing:-.4px;font-weig
 .tabbar div.on{color:var(--accent);font-weight:600}
 .tabbar svg{width:21px;height:21px}
 .quran{font-family:"Amiri Quran","Amiri",serif;direction:rtl}
-.ayah{font-size:25px;line-height:2.05;margin:0 0 6px;text-align:justify;text-align-last:center;color:#0b1322}
+.ayah{font-size:26px;line-height:2.2;margin:0 0 12px;text-align:right;text-align-last:right;word-spacing:0;letter-spacing:0;text-wrap:pretty;color:#0b1322}
 .ayah .num{display:inline-grid;place-items:center;min-width:25px;height:25px;padding:0 4px;border-radius:999px;
   background:var(--soft);color:var(--accent);font-family:"IBM Plex Sans Arabic",sans-serif;font-size:10.5px;
   font-weight:600;margin-inline-start:6px;vertical-align:middle;transform:translateY(-2px)}
@@ -278,7 +278,6 @@ input,button{font-family:inherit}
 
 /* ---- قراءة أوضح ---- */
 .page{padding:18px 20px 10px}
-.ayah{font-size:27px;line-height:2.35;margin:0 0 12px;text-align:justify;text-align-last:right;
-  word-spacing:-.045em;letter-spacing:0;text-wrap:balance;color:#0b1322}
+.ayah{font-size:26px;line-height:2.2;margin:0 0 12px;text-align:right;text-align-last:right;word-spacing:0;letter-spacing:0;text-wrap:pretty;color:#0b1322}
 .ayah .num{margin-inline-start:9px;transform:translateY(-3px);white-space:nowrap}
 .page .basmala{margin:2px 0 20px}
