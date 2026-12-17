@@ -352,3 +352,20 @@ body[data-font="reem"] .hdr h1{font-weight:600}
 
 .pvbadge{position:fixed;top:6px;inset-inline-start:50%;transform:translateX(50%);z-index:99;font-size:9.5px;font-weight:600;
   color:#1E1405;background:linear-gradient(160deg,#F3D79A,#BE8A33);border-radius:7px;padding:2px 8px;opacity:.85;pointer-events:none}
+
+/* store */
+.scard{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.03));
+  border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:14px;margin-bottom:10px;text-decoration:none;
+  box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 18px 40px rgba(0,0,0,.38)}
+.sic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:19px;font-weight:700;
+  color:#1E1405;background:linear-gradient(160deg,#F3D79A,#BE8A33);flex:0 0 auto}
+.sinf{flex:1;display:flex;flex-direction:column;gap:3px}
+.sinf b{font-size:13.5px;color:#F2ECDF}
+.sinf span{font-size:11px;color:#98A1C2}
+.sgo{font-size:11px;font-weight:600;color:#FFE6B8;background:rgba(231,188,114,.18);border:1px solid rgba(231,188,114,.3);
+  border-radius:9px;padding:6px 10px;white-space:nowrap}
+.sgo.done{color:#8FE3BC;background:rgba(127,217,171,.14);border-color:rgba(127,217,171,.28)}
+.promo{display:flex;flex-direction:column;gap:2px;text-decoration:none;margin:12px 0 0;padding:11px 13px;border-radius:14px;
+  background:rgba(231,188,114,.09);border:1px solid rgba(231,188,114,.18)}
+.promo b{font-size:11.5px;color:#FFE6B8}
+.promo span{font-size:10px;color:#98A1C2}

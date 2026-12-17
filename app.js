@@ -104,6 +104,12 @@ function shareLink(code, name) {
   return navigator.clipboard.writeText(url).catch(() => {});
 }
 
+const STORE = [
+  { id: 'muhfz', name: 'المُحَفِّظ', tag: 'صندوق الحفظ والتلاوات', kind: 'self', icon: 'م' },
+  { id: 'golden', name: 'المصحف الذهبي', tag: 'مصحف رقمي — ادخل من رابط الدعوة', kind: 'link',
+    url: 'https://goldenquran.org/app?ref=P3ADA7', icon: 'ذ' },
+];
+
 const FONTS = [
   { id: 'cairo',  name: 'القاهرة',   ui: 'Cairo',           note: 'واجهة عصرية' },
   { id: 'tajawal',name: 'تجوّل',     ui: 'Tajawal',         note: 'واجهة خفيفة' },
@@ -236,6 +242,7 @@ function screenLogin() {
     <div class="err" id="err">${S.linkErr ? codeErrText(S.linkErr) : ''}</div>
     <p style="text-align:center;font-size:11px;color:#98a2b3;margin:14px 0 0">مفيش كود؟ اطلبه من أستاذ الحلقة.</p>
     <p style="text-align:center;font-size:11.5px;color:#98a2b3;margin:10px 0 0">أستاذ؟ <b class="linkish" data-go="signin">دخول بالإيميل</b> · <b class="linkish" data-go="signup">حساب جديد</b></p>
+    <p style="text-align:center;font-size:11.5px;color:#98a2b3;margin:8px 0 0"><b class="linkish" data-go="store">متجر النجار</b></p>
     </div>
     <div style="text-align:center;padding:0 26px 26px"><div style="font-family:'Amiri Quran',serif;font-size:16px;color:#c3cbd9;line-height:1.9">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا</div></div>
     <div class="foot2">بالمتابعة أنت توافق على شروط الاستخدام وسياسة الخصوصية</div></div>`;
@@ -348,6 +355,8 @@ function screenRead(ayahs) {
         ? `<div class="navbtn primary tap" id="nexts">السورة اللي بعدها ›</div>`
         : `<div class="navbtn tap" id="nexta">الآية اللي بعدها ›</div>`}
     </div>
+    <a class="promo" href="https://goldenquran.org/app?ref=P3ADA7" target="_blank" rel="noopener noreferrer">
+      <b>المصحف الذهبي</b><span>مصحف رقمي من النجار سمارت · افتح ↗</span></a>
     <div class="mini tap" id="openplay"><div class="pb" style="--p:${Math.round((c - S.ward.f + 1) / wardCount() * 100)}">${icon(S.playing ? 'pause' : 'play')}</div><div><div class="m1">${rec}</div><div class="m2">الآية ${num(c - S.ward.f + 1)} من ${num(wardCount())} · تكرار ${num(S.ward.rep)} مرات</div></div><div class="rr">تكرار ${num(S.ward.rep)}</div></div>
   </div>${tabbar('ward')}</div>`;
 }
@@ -464,6 +473,24 @@ function stuSheet() {
     <div class="btn primary tap" id="stusave" style="margin-top:12px">أضف الطالب</div>
     <div class="wmsg" id="stuerr"></div>
   </div></div>`;
+}
+
+function screenStore() {
+  const card = (a) => a.kind === 'link'
+    ? `<a class="scard tap" href="${a.url}" target="_blank" rel="noopener noreferrer">
+        <div class="sic">${a.icon}</div>
+        <div class="sinf"><b>${a.name}</b><span>${a.tag}</span></div>
+        <div class="sgo">افتح ↗</div></a>`
+    : `<div class="scard">
+        <div class="sic">${a.icon}</div>
+        <div class="sinf"><b>${a.name}</b><span>${a.tag}</span></div>
+        <div class="sgo done">انت جواه</div></div>`;
+  return `<div class="screen">${appbar('متجر النجار', 'النجار سمارت', 'ن')}
+  <div class="body scroll-body" style="padding-bottom:110px">
+    <div class="hdr"><h1>متجر النجار</h1><div class="sub">${arPlural(STORE.length, 'تطبيق واحد', 'تطبيقين', 'تطبيقات', 'تطبيق')} من عندنا</div></div>
+    ${STORE.map(card).join('')}
+    <p class="lede" style="margin:16px 2px 0;font-size:11px">روابط التنزيل بتتضاف أول ما الأستاذ يبعتها.</p>
+  </div>${tabbar('box')}</div>`;
 }
 
 function screenStudentEdit() {
@@ -976,6 +1003,7 @@ async function render() {
     }
     app().innerHTML = screenTeacher(); bindTeacher(); return;
   }
+  if (r === 'store') { app().innerHTML = screenStore(); bindTabbar(); bindLinks(); return; }
   if (r === 'student') { app().innerHTML = screenStudentEdit(); bindStudentEdit(); return; }
   if (r === 'codes') { app().innerHTML = screenCodes(); bindCodes(); return; }
   if (r === 'pick') { app().innerHTML = screenPick(); bindPick(); return; }
@@ -1345,7 +1373,7 @@ audio.addEventListener('loadedmetadata', tick);
   const pos = store.get('pos', null);
   if (pos && pos.s) { S.ward = { s: pos.s, f: pos.f, t: pos.t, rec: pos.rec ?? 0, rep: pos.rep ?? 3 }; S.cur = pos.cur || pos.f; S.juz = pos.juz || 29; }
   S.role = store.get('role', null);
-  if (['login', 'roles', 'teacher', 'codes', 'recs', 'pick', 'read', 'play', 'box', 'parent', 'signup', 'signin', 'otp', 'pending', 'owner'].includes(route)) {
+  if (['login', 'roles', 'teacher', 'codes', 'recs', 'pick', 'read', 'play', 'box', 'parent', 'signup', 'signin', 'otp', 'pending', 'owner', 'store', 'student'].includes(route)) {
     S.route = route;
   } else {
     S.route = S.role ? (S.role === 'teacher' ? 'teacher' : S.role === 'guardian' ? 'parent' : 'box') : 'login';
