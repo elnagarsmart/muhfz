@@ -159,6 +159,19 @@ function appbar(sub, name, initial) {
 /* ---------------- screens ---------------- */
 
 function screenLogin() {
+  if (serverOn()) {
+    return `<div class="screen"><div class="hero">
+    <div class="big-logo">م</div>
+    <h1>ادخل وافتح صندوقك</h1>
+    <p>اكتب الكود اللي وصلك من أستاذ الحلقة. كل كود بيفتح حساب واحد بس: الأستاذ، الطالب، أو ولي الأمر.</p>
+    <div class="field"><span class="cc">#</span><div class="cur"></div><input id="lcode" inputmode="text" autocapitalize="characters" autocomplete="off" placeholder="كود الدخول" maxlength="6" value=""></div>
+    <div class="btn primary sm tap" id="lgo">دخول</div>
+    <div class="err" id="err"></div>
+    <p style="text-align:center;font-size:11px;color:#98a2b3;margin:14px 0 0">مفيش كود؟ اطلبه من أستاذ الحلقة.</p>
+    </div>
+    <div style="text-align:center;padding:0 26px 26px"><div style="font-family:'Amiri Quran',serif;font-size:16px;color:#c3cbd9;line-height:1.9">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا</div></div>
+    <div class="foot2">بالمتابعة أنت توافق على شروط الاستخدام وسياسة الخصوصية</div></div>`;
+  }
   return `<div class="screen"><div class="hero">
     <div class="big-logo">م</div>
     <h1>ادخل وافتح صندوقك</h1>
@@ -348,159 +361,55 @@ function screenTeacherServer() {
 }
 
 function screenCodes() {
+  const expTxt = (d) => {
+    if (!d) return 'منتهي';
+    const days = Math.max(0, Math.round((new Date(d) - Date.now()) / 86400000));
+    return days > 1 ? `باقي ${num(days)} يوم` : 'باقي أقل من يوم';
+  };
+  const row = (s, role, code, exp) => `
+    <div class="row" style="margin-top:10px;gap:7px;align-items:center">
+      <div class="codebox"><span>${role === 'student' ? 'كود الطالب' : 'كود ولي الأمر'}</span>
+        <b class="mono">${code || '—'}</b>
+        <em style="font-size:9.5px;color:var(--muted);font-style:normal">${code ? expTxt(exp) : 'مفيش كود شغّال'}</em></div>
+      <div class="tap btn ghost" style="height:38px;flex:0 0 auto;padding:0 9px;font-size:11px" data-share="${code || ''}" data-who="${s.name}">شارك</div>
+      <div class="tap btn ghost" style="height:38px;flex:0 0 auto;padding:0 9px;font-size:11px" data-new="${s.id}|${role}">جديد</div>
+      <div class="tap btn ghost" style="height:38px;flex:0 0 auto;padding:0 9px;font-size:11px" data-revoke="${code || ''}">إلغاء</div>
+    </div>
+    ${code ? `<div class="mono" style="font-size:9.5px;color:#98a2b3;margin-top:6px;word-break:break-all;direction:ltr;text-align:left">${link(code)}</div>` : ''}`;
   const card = (s) => `<div class="card pad" style="margin-bottom:10px">
     <div class="spread"><b style="font-size:14px">${s.name}</b><span class="mono" style="font-size:11px;color:var(--muted)">${num(s.juz || 0)} أجزاء</span></div>
-    <div class="row" style="margin-top:10px;gap:8px">
-      <div class="codebox"><span>كود الطالب</span><b class="mono">${s.student_code || '—'}</b></div>
-      <div class="tap btn ghost" style="height:42px;flex:0 0 auto;padding:0 14px;font-size:12px" data-share="${s.student_code || ''}" data-who="${s.name}">شارك</div>
-    </div>
-    <div class="row" style="margin-top:8px;gap:8px">
-      <div class="codebox"><span>كود ولي الأمر</span><b class="mono">${s.parent_code || '—'}</b></div>
-      <div class="tap btn ghost" style="height:42px;flex:0 0 auto;padding:0 14px;font-size:12px" data-share="${s.parent_code || ''}" data-who="${s.name}">شارك</div>
-    </div></div>`;
+    ${row(s, 'student', s.student_code, s.student_expires)}
+    ${row(s, 'guardian', s.guardian_code, s.guardian_expires)}</div>`;
   return `<div class="screen">${appbar('الأكواد واللينكات', 'أستاذ', 'أ')}
   <div class="body">
     <h1 style="font-size:21px;margin-top:6px">أكواد الطلاب</h1>
-    <p class="lede" style="margin-bottom:14px">كل طالب ليه كودين: واحد ليه وواحد لولي أمره. دوس «شارك» وابعت اللينك، بيفتح على طول.</p>
+    <p class="lede" style="margin-bottom:14px">كل طالب ليه كودين: واحد ليه وواحد لولي أمره. «شارك» يبعت اللينك، و«جديد» يلغي القديم ويمنح كود جديد.</p>
     <div class="scroll" style="max-height:calc(100% - 220px);padding-bottom:6px">${T.students.map(card).join('') || '<p class="lede">مفيش طلاب لسه.</p>'}</div>
   </div>${tabbar('box')}</div>`;
 }
 
-/* ---------------- router ---------------- */
-
-function go(route) {
-  S.route = route;
-  history.replaceState(null, '', '#' + route);
-  render();
-}
-
-
-async function loadTeacher() {
-  const res = await rpc('teacher_data', { p_token: T.token });
-  if (res && res.ok) { T.name = res.teacher; T.students = res.students || []; return true; }
-  return false;
-}
-async function loadStudent() {
-  const res = await rpc('student_data', { p_token: T.token });
-  if (res && res.ok) {
-    STU = res;
-    S.ward = { s: res.student.surah, f: res.student.from, t: res.student.to, rec: res.student.reciter, rep: res.student.repeat };
-    S.juz = res.student.juz || 29;
-    return true;
-  }
-  return false;
-}
-
-async function render() {
-  const r = S.route;
-  if (r === 'login') { app().innerHTML = screenLogin(); bindLogin(); return; }
-  if (r === 'roles') { app().innerHTML = screenRoles(); bindRoles(); return; }
-  if (r === 'teacher') {
-    if (serverOn() && T.token) {
-      app().innerHTML = screenTeacherServer(); bindTeacherServer();
-      if (await loadTeacher()) { app().innerHTML = screenTeacherServer(); bindTeacherServer(); }
-      return;
-    }
-    app().innerHTML = screenTeacher(); bindTeacher(); return;
-  }
-  if (r === 'codes') { app().innerHTML = screenCodes(); bindCodes(); return; }
-  if (r === 'pick') { app().innerHTML = screenPick(); bindPick(); return; }
-  if (r === 'box') {
-    app().innerHTML = screenBox(); bindBox();
-    if (serverOn() && !STU && T.token) { if (await loadStudent()) { app().innerHTML = screenBox(); bindBox(); } }
-    return;
-  }
-  if (r === 'parent') {
-    app().innerHTML = screenParent(); bindParent();
-    if (serverOn() && !STU && T.token) { if (await loadStudent()) { app().innerHTML = screenParent(); bindParent(); } }
-    return;
-  }
-  if (r === 'read') {
-    app().innerHTML = screenRead(cache[S.ward.s]);
-    bindRead();
-    const a = await text(S.ward.s);
-    if (S.route === 'read') { app().innerHTML = screenRead(a); bindRead(); }
-    return;
-  }
-  if (r === 'play') {
-    app().innerHTML = screenPlay(cache[S.ward.s]);
-    bindPlay();
-    const a = await text(S.ward.s);
-    if (S.route === 'play') { app().innerHTML = screenPlay(a); bindPlay(); }
-    return;
-  }
-  go('login');
-}
-
-/* ---------------- binders ---------------- */
-
-function bindTabbar() {
-  $$('[data-go]').forEach(el => el.onclick = () => {
-    const k = el.dataset.go;
-    if (k === 'box') go(S.role === 'parent' ? 'parent' : S.role === 'teacher' ? 'teacher' : 'box');
-    else if (k === 'ward') go(S.role === 'teacher' ? 'pick' : 'read');
-    else go('play');
-  });
-}
-
-function bindLogin() {
-  const send = $('#send');
-  send.onclick = () => {
-    const p = $('#phone').value.trim();
-    if (p.length < 8) { $('#err').textContent = 'اكتب رقم موبايل صحيح'; return; }
-    S.phone = p;
-    $('#step2').style.display = 'block';
-    $('#err').textContent = '';
-    send.textContent = 'أعد إرسال الكود';
-  };
-  $('#verify').onclick = () => {
-    const c = $('#code').value.trim();
-    if (c !== '1234' && c !== '١٢٣٤') { $('#err').textContent = 'الكود غلط — جرّب ١٢٣٤'; return; }
-    store.set('phone', S.phone);
-    go('roles');
-  };
-  $('#google').onclick = () => go('roles');
-}
-
-function bindRoles() {
-  $$('[data-role]').forEach(el => el.onclick = () => {
-    S.role = el.dataset.role;
-    store.set('role', S.role);
-    go(S.role === 'teacher' ? 'teacher' : S.role === 'parent' ? 'parent' : 'box');
-  });
-}
-
-function bindTeacher() {
-  bindTabbar();
-  $$('[data-student]').forEach(el => el.onclick = () => {
-    S.student = +el.dataset.student; S.forStudent = true; go('pick');
-  });
-  $$('[data-pick]').forEach(el => el.onclick = () => { S.forStudent = true; go('pick'); });
-  const add = $('#addstu');
-  if (add) add.onclick = () => { students.push({ n: 'طالب جديد', juz: 0, st: 'new', d: 'النهاردة', sugg: null }); store.set('students', students); render(); };
-}
-
-
-function bindTeacherServer() {
-  bindTabbar();
-  $$('[data-ss]').forEach(el => el.onclick = () => { S.student = +el.dataset.ss; S.forStudent = true; go('pick'); });
-  const c = $('#codes'); if (c) c.onclick = () => go('codes');
-  const a = $('#addstu2');
-  if (a) a.onclick = async () => {
-    const name = prompt('اسم الطالب');
-    if (!name) return;
-    await rpc('new_student', { p_token: T.token, p_name: name });
-    if (await loadTeacher()) { app().innerHTML = screenTeacherServer(); bindTeacherServer(); }
-  };
-}
 function bindCodes() {
   bindTabbar();
+  const reload = async () => { if (await loadTeacher()) { app().innerHTML = screenCodes(); bindCodes(); } };
   $$('[data-share]').forEach(el => el.onclick = () => {
     const code = el.dataset.share; if (!code) return;
     el.textContent = 'اتنسخ ✓';
     shareLink(code, el.dataset.who);
   });
+  $$('[data-new]').forEach(el => el.onclick = async () => {
+    const [id, role] = el.dataset.new.split('|');
+    el.textContent = '…';
+    const res = await rpc('teacher_issue', { p_token: T.token, p_student: id, p_role: role });
+    if (res && res.ok) await reload(); else el.textContent = 'فشل';
+  });
+  $$('[data-revoke]').forEach(el => el.onclick = async () => {
+    const code = el.dataset.revoke; if (!code) return;
+    el.textContent = '…';
+    const res = await rpc('teacher_revoke', { p_token: T.token, p_code: code });
+    if (res && res.ok) await reload(); else el.textContent = 'فشل';
+  });
 }
+
 
 function bindPick() {
   bindTabbar();
