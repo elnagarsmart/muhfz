@@ -388,6 +388,164 @@ function screenCodes() {
   </div>${tabbar('box')}</div>`;
 }
 
+/* ---------------- router ---------------- */
+
+function go(route) {
+  S.route = route;
+  history.replaceState(null, '', '#' + route);
+  render();
+}
+
+
+async function loadTeacher() {
+  const res = await rpc('teacher_data', { p_token: T.token });
+  if (res && res.ok) { T.name = res.teacher; T.students = res.students || []; return true; }
+  return false;
+}
+async function loadStudent() {
+  const res = await rpc('student_data', { p_token: T.token });
+  if (res && res.ok) {
+    STU = res;
+    S.ward = { s: res.student.surah, f: res.student.from, t: res.student.to, rec: res.student.reciter, rep: res.student.repeat };
+    S.juz = res.student.juz || 29;
+    return true;
+  }
+  return false;
+}
+
+async function render() {
+  const r = S.route;
+  if (r === 'login') { app().innerHTML = screenLogin(); bindLogin(); return; }
+  if (r === 'roles') { app().innerHTML = screenRoles(); bindRoles(); return; }
+  if (r === 'teacher') {
+    if (serverOn() && T.token) {
+      app().innerHTML = screenTeacherServer(); bindTeacherServer();
+      if (await loadTeacher()) { app().innerHTML = screenTeacherServer(); bindTeacherServer(); }
+      return;
+    }
+    app().innerHTML = screenTeacher(); bindTeacher(); return;
+  }
+  if (r === 'codes') { app().innerHTML = screenCodes(); bindCodes(); return; }
+  if (r === 'pick') { app().innerHTML = screenPick(); bindPick(); return; }
+  if (r === 'box') {
+    app().innerHTML = screenBox(); bindBox();
+    if (serverOn() && !STU && T.token) { if (await loadStudent()) { app().innerHTML = screenBox(); bindBox(); } }
+    return;
+  }
+  if (r === 'parent') {
+    app().innerHTML = screenParent(); bindParent();
+    if (serverOn() && !STU && T.token) { if (await loadStudent()) { app().innerHTML = screenParent(); bindParent(); } }
+    return;
+  }
+  if (r === 'read') {
+    app().innerHTML = screenRead(cache[S.ward.s]);
+    bindRead();
+    const a = await text(S.ward.s);
+    if (S.route === 'read') { app().innerHTML = screenRead(a); bindRead(); }
+    return;
+  }
+  if (r === 'play') {
+    app().innerHTML = screenPlay(cache[S.ward.s]);
+    bindPlay();
+    const a = await text(S.ward.s);
+    if (S.route === 'play') { app().innerHTML = screenPlay(a); bindPlay(); }
+    return;
+  }
+  go('login');
+}
+
+/* ---------------- binders ---------------- */
+
+function bindTabbar() {
+  $$('[data-go]').forEach(el => el.onclick = () => {
+    const k = el.dataset.go;
+    if (k === 'box') go(S.role === 'parent' ? 'parent' : S.role === 'teacher' ? 'teacher' : 'box');
+    else if (k === 'ward') go(S.role === 'teacher' ? 'pick' : 'read');
+    else go('play');
+  });
+}
+
+function bindLogin() {
+  if (serverOn()) {
+    const btn = $('#lgo');
+    const err = $('#err');
+    const submit = async () => {
+      const code = ($('#lcode').value || '').trim().toUpperCase();
+      if (code.length < 4) { err.textContent = 'اكتب الكود اللي وصلك'; return; }
+      btn.textContent = 'بندخّل…';
+      let client = store.get('client', null);
+      if (!client) { client = 'c' + Math.random().toString(36).slice(2, 10); store.set('client', client); }
+      const res = await rpc('redeem_code', { p_code: code, p_client: client });
+      if (!res || !res.ok) {
+        btn.textContent = 'دخول';
+        err.textContent = res && res.error === 'used' ? 'الكود ده اتستخدم قبل كده — اطلب كود جديد من الأستاذ'
+          : res && res.error === 'expired' ? 'الكود انتهت صلاحيته — اطلب كود جديد'
+          : res && res.error === 'revoked' ? 'الكود ده ملغي — اطلب كود جديد'
+          : res && res.error === 'throttled' ? 'محاولات كتير — استنى شوية'
+          : 'الكود غلط';
+        return;
+      }
+      saveSession(res);
+      S.role = res.role;
+      history.replaceState(null, '', location.pathname);
+      if (res.role === 'teacher') { await loadTeacher(); S.route = 'teacher'; }
+      else { await loadStudent(); S.route = res.role === 'guardian' ? 'parent' : 'box'; }
+      render();
+    };
+    btn.onclick = submit;
+    $('#lcode').onkeydown = (e) => { if (e.key === 'Enter') submit(); };
+    $('#lcode').focus();
+    return;
+  }
+  const send = $('#send');
+  send.onclick = () => {
+    const p = $('#phone').value.trim();
+    if (p.length < 8) { $('#err').textContent = 'اكتب رقم موبايل صحيح'; return; }
+    S.phone = p;
+    $('#step2').style.display = 'block';
+    $('#err').textContent = '';
+    send.textContent = 'أعد إرسال الكود';
+  };
+  $('#verify').onclick = () => {
+    const c = $('#code').value.trim();
+    if (c !== '1234' && c !== '١٢٣٤') { $('#err').textContent = 'الكود غلط — جرّب ١٢٣٤'; return; }
+    store.set('phone', S.phone);
+    go('roles');
+  };
+  $('#google').onclick = () => go('roles');
+}
+
+function bindRoles() {
+  $$('[data-role]').forEach(el => el.onclick = () => {
+    S.role = el.dataset.role;
+    store.set('role', S.role);
+    go(S.role === 'teacher' ? 'teacher' : S.role === 'parent' ? 'parent' : 'box');
+  });
+}
+
+function bindTeacher() {
+  bindTabbar();
+  $$('[data-student]').forEach(el => el.onclick = () => {
+    S.student = +el.dataset.student; S.forStudent = true; go('pick');
+  });
+  $$('[data-pick]').forEach(el => el.onclick = () => { S.forStudent = true; go('pick'); });
+  const add = $('#addstu');
+  if (add) add.onclick = () => { students.push({ n: 'طالب جديد', juz: 0, st: 'new', d: 'النهاردة', sugg: null }); store.set('students', students); render(); };
+}
+
+
+function bindTeacherServer() {
+  bindTabbar();
+  $$('[data-ss]').forEach(el => el.onclick = () => { S.student = +el.dataset.ss; S.forStudent = true; go('pick'); });
+  const c = $('#codes'); if (c) c.onclick = () => go('codes');
+  const a = $('#addstu2');
+  if (a) a.onclick = async () => {
+    const name = prompt('اسم الطالب');
+    if (!name) return;
+    await rpc('new_student', { p_token: T.token, p_name: name });
+    if (await loadTeacher()) { app().innerHTML = screenTeacherServer(); bindTeacherServer(); }
+  };
+}
 function bindCodes() {
   bindTabbar();
   const reload = async () => { if (await loadTeacher()) { app().innerHTML = screenCodes(); bindCodes(); } };
@@ -409,7 +567,6 @@ function bindCodes() {
     if (res && res.ok) await reload(); else el.textContent = 'فشل';
   });
 }
-
 
 function bindPick() {
   bindTabbar();
