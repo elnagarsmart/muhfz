@@ -425,14 +425,28 @@ function screenBox() {
 
 function screenParent() {
   const s = (serverOn() && STU) ? { n: STU.student.name, juz: STU.student.juz } : (students[S.student] || students[0]);
-  const days = [['السبت', 1], ['الأحد', 1], ['الاتنين', 0], ['التلات', 1], ['الأربع', 1], ['الخميس', 0], ['الجمعة', 1]];
+  const WD = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+  const wk = S.week;
+  const days = (wk && wk.days ? wk.days : []).map(x => {
+    const dt = new Date(x.d + 'T00:00:00');
+    return [WD[dt.getDay()] || '', (x.recs || 0) > 0, x.recs || 0];
+  });
+  const weekCard = wk
+    ? `<div class="week"><div class="wtop"><b>التزام آخر ٧ أيام</b><span class="mono">${num(wk.days_done || 0)} من ${num(7)}</span></div>
+        <div class="wdays">${days.map(([d, ok]) => `<div class="${ok ? 'ok' : 'miss'}"><i>${ok ? '✓' : '!'}</i>${d}</div>`).join('')}</div>
+        <div class="wsum">
+          <span>${arPlural(wk.recs_total || 0, 'تسجيل واحد', 'تسجيلين', 'تسجيلات', 'تسجيل')} الأسبوع ده</span>
+          <span>${arPlural(wk.ok_total || 0, 'واحد مقبول', 'اتنين مقبولين', 'مقبولين', 'مقبول')}</span>
+          <span>${wk.streak ? arPlural(wk.streak, 'يوم متصل', 'يومين متصلين', 'أيام متصلة', 'يوم متصل') : 'مفيش سلسلة لسه'}</span>
+        </div></div>`
+    : `<div class="week"><div class="wtop"><b>التزام آخر ٧ أيام</b></div>
+        <p class="lede" style="margin:6px 0 0;font-size:11.5px">مفيش بيانات لسه — أول ما يبعت تلاوة هتظهر هنا.</p></div>`;
   return `<div class="screen">${appbar('متابعة ولي الأمر', 'ولي الأمر', 'و')}
   <div class="body scroll-body" style="padding-bottom:120px">
     <div class="who"><div class="av2">${s.n[0]}</div><div><b>${s.n}</b><span>صندوق الحفظ · الجزء ${num(S.juz)}</span></div><div class="tag">ولي الأمر</div></div>
     ${boxCard(s.juz)}
     ${wardCard(s)}
-    <div class="week"><div class="wtop"><b>التزام آخر ٧ أيام</b><span class="mono">${num(days.filter(d => d[1]).length)} من ${num(7)}</span></div>
-      <div class="wdays">${days.map(([d, ok]) => `<div class="${ok ? 'ok' : 'miss'}"><i>${ok ? '✓' : '!'}</i>${d}</div>`).join('')}</div></div>
+    ${weekCard}
     <div class="actions"><div class="btn primary tap" data-go="listen">استمع للورد</div><div class="btn ghost tap" id="share">شارك</div></div>
     <p style="text-align:center;font-size:10.5px;color:#98a2b3;margin:12px 0 0">الصندوق والاقتراح من الأستاذ — بيتحدّثوا لوحدهم</p>
   </div>${tabbar('box')}</div>`;
@@ -815,6 +829,12 @@ function blobToB64(blob) {
   });
 }
 
+async function loadWeek() {
+  const res = await rpc('week_view', { p_token: T.token });
+  if (res && res.ok) { S.week = res; return true; }
+  S.week = null; return false;
+}
+
 async function loadWard() {
   const res = await rpc('ward_today', { p_token: T.token });
   if (res && res.ok) { S.wardDay = res.ward || null; return true; }
@@ -874,11 +894,19 @@ function bindRecs() {
 async function render() {
   document.body.dataset.v = S.v || 'a';
   document.body.dataset.d = DIGITS;
+  const pv = new URLSearchParams(location.search).get('preview') === '1';
+  let badge = document.getElementById('pvbadge');
+  if (pv && !badge) { badge = document.createElement('div'); badge.id = 'pvbadge'; badge.className = 'pvbadge'; badge.textContent = 'معاينة — بيانات تجريبية'; document.body.appendChild(badge); }
+  if (!pv && badge) badge.remove();
   const fq = new URLSearchParams(location.search).get('font');
   if (fq && FONTS.some(f => f.id === fq)) S.font = fq;
   document.body.dataset.font = S.font || 'cairo';
   const r = S.route;
   if (r === 'login') { app().innerHTML = screenLogin(); bindLogin(); return; }
+  const needsAuth = ['box', 'parent', 'read', 'play', 'recs', 'pick', 'codes', 'teacher', 'owner'].includes(r);
+  if (needsAuth && serverOn() && !T.token && !store.get('sbat', null) && new URLSearchParams(location.search).get('preview') !== '1') {
+    app().innerHTML = screenLogin(); bindLogin(); return;
+  }
   if (r === 'recs') { app().innerHTML = screenRecs(); bindRecs(); if (await loadRecs()) { app().innerHTML = screenRecs(); bindRecs(); } return; }
   if (r === 'signup') { app().innerHTML = screenSignup(); bindSignup(); return; }
   if (r === 'signin') { app().innerHTML = screenSignin(); bindSignin(); return; }
@@ -911,6 +939,7 @@ async function render() {
     app().innerHTML = screenParent(); bindParent();
     if (serverOn() && !STU && T.token) { if (await loadStudent()) { app().innerHTML = screenParent(); bindParent(); } }
     if (await loadWard()) { app().innerHTML = screenParent(); bindParent(); }
+    if (await loadWeek()) { app().innerHTML = screenParent(); bindParent(); }
     return;
   }
   if (r === 'read') {
