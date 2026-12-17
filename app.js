@@ -48,6 +48,7 @@ const S = {
   student: 0,
   forStudent: false,
   ward: { s: 67, f: 1, t: 5, rec: 0, rep: 3 },
+  wardDay: null, wardTarget: 'all', wardNote: '',
   cur: 1,
   juz: 29,
   playing: false,
@@ -282,9 +283,17 @@ function screenPick() {
   const max = surahAyahs(S.ward.s) || 1;
   const sName = surahName(S.ward.s);
   return `<div class="screen">${appbar('اختيار الورد', 'عبد الرحمن', 'ع')}
-  <div class="body">
+  <div class="body scroll-body" style="padding-bottom:130px">
     <h1 style="font-size:21px;margin-top:6px">اختار الجزء والسورة والآيات</h1>
     <p class="lede" style="margin-bottom:14px">ثلاث خطوات بس، وبعدها الورد يبقى محفوظ في صندوق الطالب.</p>
+    <div class="card pad" style="margin-bottom:10px;padding:15px">
+      <div class="spread"><div style="font-size:12.5px;font-weight:600">الورد لمين؟</div><span class="mono" style="font-size:10.5px;color:var(--muted)">النهاردة</span></div>
+      <div class="rchips wt-chips" style="margin-top:10px">
+        <div class="rc tap ${S.wardTarget === 'all' ? 'on' : ''}" data-wt="all">الحلقة كلها</div>
+        ${((T.students && T.students.length) ? T.students : students).map((st, i) => `<div class="rc tap ${S.wardTarget === String(i) ? 'on' : ''}" data-wt="${i}">${st.name || st.n}</div>`).join('')}
+      </div>
+      <input id="wardnote" class="wnoteinput" placeholder="ملاحظة للطالب (اختياري)" value="${S.wardNote || ''}">
+    </div>
     <div class="card pad" style="margin-bottom:10px;padding:15px">
       <div class="spread"><div style="font-size:12.5px;font-weight:600">الجزء <span class="chip" style="margin-inline-start:6px">${num(juz)}</span></div>
       <span class="mono" style="font-size:10.5px;color:var(--muted)">${num(30)} جزء</span></div>
@@ -303,7 +312,7 @@ function screenPick() {
       <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:10px" class="mono">${num(wardCount())} آيات · الجزء ${num(juz)} · ${sName}</div>
     </div>
   </div>
-  <div style="padding:10px 18px 12px"><div class="btn primary tap" id="start">ابدأ الورد</div></div>
+  <div style="padding:10px 18px 12px"><div class="btn primary tap" id="wardset">حدد ورد اليوم</div><div class="btn ghost tap" id="start" style="margin-top:8px">اقرأ الورد بنفسي</div><div id="wardmsg" class="wmsg"></div></div>
   ${tabbar('ward')}</div>`;
 }
 
@@ -369,6 +378,18 @@ function boxCard(juz) {
   </div>`;
 }
 
+function wardCard(s) {
+  const w = S.wardDay;
+  if (!w) return suggCard(s);
+  return `<div class="wcard">
+    <div class="wtop"><span class="dot"></span><b>ورد اليوم</b><span class="wtag">${w.for_student ? 'خاص بيك' : 'للحلقة كلها'}</span></div>
+    <div class="wmain"><b>${surahName(w.surah)}</b><span class="mono">الآيات ${num(w.from)}–${num(w.to)}</span></div>
+    <div class="wmeta"><span>تكرار ${num(w.repeat)} مرة</span><span>${REC[w.reciter] ? REC[w.reciter].n : 'المعلم'}</span></div>
+    ${w.note ? `<p class="wnote">«${w.note}»</p>` : ''}
+    <div class="btn primary tap" id="wardopen" style="margin-top:10px">افتح ورد اليوم</div>
+  </div>`;
+}
+
 function suggCard(s) {
   const w = S.ward;
   const txt = (serverOn() && STU && STU.student.suggestion) ? STU.student.suggestion : (s && s.sugg ? s.sugg : `اسمع الآيات ${num(w.f)}–${num(w.t)} ${num(w.rep)} مرات مع ${REC[w.rec].n}، وبعدها احفظ الآيتين الأولى والثانية.`);
@@ -381,7 +402,7 @@ function screenBox() {
   <div class="body scroll-body">
     <div class="hdr"><h1>${s.n}</h1><div class="sub">ورد اليوم جاهز · الجزء ${num(S.juz)}</div></div>
     ${boxCard(s.juz)}
-    ${suggCard(s)}
+    ${wardCard(s)}
     <div class="recbox">
       <div class="spread"><b style="font-size:13px">تلاوتك</b><span class="mono recct">${arPlural((S.recs || []).length, 'تسجيل واحد', 'تسجيلين', 'تسجيلات', 'تسجيل')}</span></div>
       <div class="btn primary tap" id="recopen" style="margin-top:10px">● سجّل تلاوتك</div>
@@ -395,10 +416,10 @@ function screenParent() {
   const s = (serverOn() && STU) ? { n: STU.student.name, juz: STU.student.juz } : (students[S.student] || students[0]);
   const days = [['السبت', 1], ['الأحد', 1], ['الاتنين', 0], ['التلات', 1], ['الأربع', 1], ['الخميس', 0], ['الجمعة', 1]];
   return `<div class="screen">${appbar('متابعة ولي الأمر', 'ولي الأمر', 'و')}
-  <div class="body">
+  <div class="body scroll-body" style="padding-bottom:120px">
     <div class="who"><div class="av2">${s.n[0]}</div><div><b>${s.n}</b><span>صندوق الحفظ · الجزء ${num(S.juz)}</span></div><div class="tag">ولي الأمر</div></div>
     ${boxCard(s.juz)}
-    ${suggCard(s)}
+    ${wardCard(s)}
     <div class="week"><div class="wtop"><b>التزام آخر ٧ أيام</b><span class="mono">${num(days.filter(d => d[1]).length)} من ${num(7)}</span></div>
       <div class="wdays">${days.map(([d, ok]) => `<div class="${ok ? 'ok' : 'miss'}"><i>${ok ? '✓' : '!'}</i>${d}</div>`).join('')}</div></div>
     <div class="actions"><div class="btn primary tap" data-go="listen">استمع للورد</div><div class="btn ghost tap" id="share">شارك</div></div>
@@ -773,6 +794,16 @@ function blobToB64(blob) {
   });
 }
 
+async function loadWard() {
+  const res = await rpc('ward_today', { p_token: T.token });
+  if (res && res.ok) { S.wardDay = res.ward || null; return true; }
+  if (new URLSearchParams(location.search).get('preview') === '1') {
+    S.wardDay = { surah: 67, from: 1, to: 5, repeat: 3, reciter: 0, note: 'سمّع من غير ما تبص في المصحف', for_student: true };
+    return true;
+  }
+  return false;
+}
+
 async function loadRecs() {
   const res = await rpc('rec_list', { p_token: T.token, p_limit: 30 });
   if (res && res.ok) { S.recs = res.items || []; S.recRole = res.role; return true; }
@@ -849,11 +880,13 @@ async function render() {
     app().innerHTML = screenBox(); bindBox();
     if (serverOn() && !STU && T.token) { if (await loadStudent()) { app().innerHTML = screenBox(); bindBox(); } }
     if (await loadRecs()) { app().innerHTML = screenBox(); bindBox(); }
+    if (await loadWard()) { app().innerHTML = screenBox(); bindBox(); }
     return;
   }
   if (r === 'parent') {
     app().innerHTML = screenParent(); bindParent();
     if (serverOn() && !STU && T.token) { if (await loadStudent()) { app().innerHTML = screenParent(); bindParent(); } }
+    if (await loadWard()) { app().innerHTML = screenParent(); bindParent(); }
     return;
   }
   if (r === 'read') {
@@ -992,6 +1025,29 @@ function bindPick() {
     S.ward.s = +el.dataset.surah; S.ward.f = 1;
     S.ward.t = Math.min(5, surahAyahs(S.ward.s)); render();
   });
+  $$('[data-wt]').forEach(el => el.onclick = () => { S.wardTarget = el.dataset.wt; render(); });
+  const wn = $('#wardnote');
+  if (wn) wn.oninput = () => { S.wardNote = wn.value; };
+  const ws = $('#wardset');
+  if (ws) ws.onclick = async () => {
+    const list = (T.students && T.students.length) ? T.students : students;
+    const target = S.wardTarget === 'all' ? null : list[+S.wardTarget];
+    const note = (S.wardNote || '').trim();
+    const msg = $('#wardmsg');
+    if (serverOn() && T.role === 'teacher') {
+      ws.textContent = 'بحدد…';
+      const res = await rpc('ward_set', { p_token: T.token, p_student: target ? target.id : null,
+        p_surah: S.ward.s, p_from: S.ward.f, p_to: S.ward.t, p_repeat: S.ward.rep, p_reciter: S.ward.rec, p_note: note });
+      ws.textContent = 'حدد ورد اليوم';
+      if (res && res.ok) { S.wardNote = ''; S.forStudent = false; go('teacher'); return; }
+      if (msg) msg.textContent = 'ماحصلش — جرّب تاني';
+      return;
+    }
+    if (target) { target.sugg = `اسمع الآيات ${num(S.ward.f)}–${num(S.ward.t)} ${num(S.ward.rep)} مرات مع ${REC[S.ward.rec].n}، وبعدها احفظها.`; target.st = 'wait'; target.d = 'النهاردة'; }
+    else students.forEach(x => { x.sugg = `اسمع الآيات ${num(S.ward.f)}–${num(S.ward.t)} ${num(S.ward.rep)} مرات مع ${REC[S.ward.rec].n}، وبعدها احفظها.`; x.st = 'wait'; x.d = 'النهاردة'; });
+    store.set('students', students);
+    S.wardNote = ''; S.forStudent = false; go('teacher');
+  };
   $$('[data-step]').forEach(el => el.onclick = () => {
     const k = el.dataset.step, max = surahAyahs(S.ward.s);
     if (k === 'f+') S.ward.f = Math.min(S.ward.t, S.ward.f + 1);
@@ -1000,31 +1056,23 @@ function bindPick() {
     if (k === 't-') S.ward.t = Math.max(S.ward.f, S.ward.t - 1);
     render();
   });
-  $('#start').onclick = () => {
-    S.cur = S.ward.f; savePos();
-    if (S.forStudent && serverOn()) {
-      const st = T.students[S.student];
-      const text = `اسمع الآيات ${num(S.ward.f)}–${num(S.ward.t)} ${num(S.ward.rep)} مرات مع ${REC[S.ward.rec].n}، وبعدها احفظها.`;
-      rpc('set_suggestion', { p_token: T.token, p_student: st.id, p_surah: S.ward.s, p_from: S.ward.f, p_to: S.ward.t, p_reciter: S.ward.rec, p_repeat: S.ward.rep, p_text: text })
-        .then(() => { S.forStudent = false; go('teacher'); });
-      return;
-    }
-    if (S.forStudent && S.role === 'teacher') {
-      const s = students[S.student];
-      s.sugg = `اسمع الآيات ${num(S.ward.f)}–${num(S.ward.t)} ${num(S.ward.rep)} مرات مع ${REC[S.ward.rec].n}، وبعدها احفظها.`;
-      s.st = 'wait'; s.d = 'النهاردة';
-      store.set('students', students);
-      S.forStudent = false;
-      go('teacher');
-      return;
-    }
-    go('read');
+  $('#start').onclick = () => { S.cur = S.ward.f; savePos(); go('read'); };
+}
+
+function bindWardOpen() {
+  const b = $('#wardopen');
+  if (!b || !S.wardDay) return;
+  b.onclick = () => {
+    const w = S.wardDay;
+    S.ward = { s: w.surah, f: w.from, t: w.to, rec: w.reciter || 0, rep: w.repeat || 3 };
+    S.cur = w.from; savePos(); go('read');
   };
 }
 
 function bindBox() {
   bindTabbar();
   bindLinks();
+  bindWardOpen();
   $('#openward').onclick = () => { S.cur = S.ward.f; go('read'); };
   const ro = $('#recopen');
   if (ro) ro.onclick = () => {
@@ -1036,6 +1084,7 @@ function bindBox() {
 
 function bindParent() {
   bindTabbar();
+  bindWardOpen();
   const sh = $('#share');
   if (sh) sh.onclick = async () => {
     const url = location.origin + location.pathname + '#parent';
