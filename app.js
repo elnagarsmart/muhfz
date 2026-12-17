@@ -206,7 +206,6 @@ async function text(s) {
   try {
     const r = await fetchT(`https://api.alquran.cloud/v1/surah/${s}/quran-uthmani`, null, 9000);
     const j = await r.json();
-    S.textErr = false;
     cache[s] = j.data.ayahs.map((a, i) => {
       let t = a.text;
       if (i === 0 && s !== 1 && s !== 9) t = stripBasmala(t);
@@ -360,12 +359,11 @@ function screenPick() {
 function screenRead(ayahs) {
   const c = S.cur;
   if (!ayahs || !ayahs.length) {
-    const failed = !!S.textErr;
     return `<div class="screen">${appbar(`${surahName(S.ward.s)} · الجزء ${num(S.juz)}`, 'عبد الرحمن', 'ع')}
     <div class="body"><div class="card pad" style="padding:22px;text-align:center;margin-top:20px">
-      <b style="font-size:13.5px">${failed ? 'النص مش محمّل' : 'بحمّل النص…'}</b>
-      <p class="lede" style="margin:8px 0 14px;font-size:12px">${failed ? 'مفيش اتصال بالإنترنت. جرّب تاني أول ما الشبكة ترجع.' : 'لحظة واحدة.'}</p>
-      ${failed ? '<div class="btn primary tap" id="retrytext">جرّب تاني</div>' : ''}
+      <b style="font-size:13.5px">النص مش محمّل</b>
+      <p class="lede" style="margin:8px 0 14px;font-size:12px">مفيش اتصال بالإنترنت. جرّب تاني أول ما الشبكة ترجع.</p>
+      <div class="btn primary tap" id="retrytext">جرّب تاني</div>
     </div></div>${tabbar('ward')}</div>`;
   }
   const from = Math.max(S.ward.f, c - 1), to = Math.min(S.ward.t, c + 1);
