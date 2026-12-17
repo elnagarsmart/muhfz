@@ -92,7 +92,7 @@ let students = store.get('students', null) || SEED.map(s => ({ ...s, sugg: null 
 
 const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٣٦٤٥٦٧٨٩'[d] || d);
 /* نوع الأرقام: lat (افتراضي) أو ar — بيتغيّر من اللينك ?d=ar، وسطر واحد يثبّته */
-const DIGITS = (new URLSearchParams(location.search).get('d') || 'lat');
+const DIGITS = (new URLSearchParams(location.search).get('d') || 'ar');
 function numAr(n) { return String(n).split('').map(c => '٠١٢٣٤٥٦٧٨٩'[+c] ?? c).join(''); }
 function num(n) { return DIGITS === 'ar' ? numAr(n) : String(n); }
 
@@ -434,7 +434,7 @@ async function loadStudent() {
 }
 
 async function render() {
-  document.body.dataset.v = S.v || '';
+  document.body.dataset.v = S.v || 'a';
   document.body.dataset.d = DIGITS;
   const r = S.route;
   if (r === 'login') { app().innerHTML = screenLogin(); bindLogin(); return; }
@@ -728,7 +728,7 @@ audio.addEventListener('loadedmetadata', tick);
   const pos = store.get('pos', null);
   if (pos && pos.s) { S.ward = { s: pos.s, f: pos.f, t: pos.t, rec: pos.rec ?? 0, rep: pos.rep ?? 3 }; S.cur = pos.cur || pos.f; S.juz = pos.juz || 29; }
   S.role = store.get('role', null);
-  if (['login', 'roles', 'teacher', 'pick', 'read', 'play', 'box', 'parent'].includes(route)) {
+  if (['login', 'roles', 'teacher', 'codes', 'pick', 'read', 'play', 'box', 'parent'].includes(route)) {
     S.route = route;
   } else {
     S.route = S.role ? (S.role === 'teacher' ? 'teacher' : S.role === 'guardian' ? 'parent' : 'box') : 'login';

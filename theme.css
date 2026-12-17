@@ -174,3 +174,52 @@ body[data-d="ar"] .wtop span{font-size:14px!important}
 body[data-d="ar"] .boxc .chip{font-size:13px!important}
 body[data-d="ar"] .stat div{padding:7px 9px!important}
 body[data-d="ar"] .body{overflow-y:auto}
+
+/* ============================================================
+   A على كل الشاشات (إنديجو غامق + ذهب)
+   ============================================================ */
+body[data-v="a"]{--bg:#080C1C;--ink:#F4EDDE;--muted:#98A1C2;--line:rgba(255,255,255,.10);--soft:rgba(231,188,114,.14);--accent:#E7BC72;--sh:0 24px 54px rgba(0,0,0,.46);background:#060912}
+body[data-v="a"] .lede{color:#9AA3C4!important}
+body[data-v="a"] .eyebrow,body[data-v="a"] .foot2,body[data-v="a"] .or{color:#6F7899!important}
+body[data-v="a"] .boxc,body[data-v="a"] .sg,body[data-v="a"] .week,body[data-v="a"] .role,
+body[data-v="a"] .field,body[data-v="a"] .codebox,body[data-v="a"] .jz,
+body[data-v="a"] .rchips .rc,body[data-v="a"] .reps div,body[data-v="a"] .stepper,
+body[data-v="a"] .ctl2>div,body[data-v="a"] .pltop .x,body[data-v="a"] .step,body[data-v="a"] .card{
+  background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.03))!important;
+  border:1px solid rgba(255,255,255,.10)!important;color:#EDE7D8!important;
+  box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 20px 46px rgba(0,0,0,.42)!important}
+body[data-v="a"] .jz{color:#9AA3C4!important;font-weight:600!important}
+body[data-v="a"] .jz.sel{background:linear-gradient(150deg,#F3D79A,#BE8A33)!important;color:#1E1405!important}
+body[data-v="a"] .step .n{background:rgba(231,188,114,.16)!important;color:#EFCE8E!important}
+body[data-v="a"] .step b,body[data-v="a"] .who b,body[data-v="a"] .sg .top b,body[data-v="a"] .week .wtop b{color:#F2ECDF!important}
+body[data-v="a"] .step span,body[data-v="a"] .who span,body[data-v="a"] .sg .top span,body[data-v="a"] .summary,body[data-v="a"] .pltop .t span,body[data-v="a"] .count,body[data-v="a"] .scrub span,body[data-v="a"] .sect .lb,body[data-v="a"] .codebox span,body[data-v="a"] .stat span,body[data-v="a"] .hdr .sub{color:#98A1C2!important}
+body[data-v="a"] .big-logo{background:linear-gradient(160deg,#F3D79A,#BE8A33)!important;color:#1B1204!important;box-shadow:0 18px 40px rgba(190,138,51,.34)!important}
+body[data-v="a"] .hero h1,body[data-v="a"] .who b{color:#F7F1E3!important}
+body[data-v="a"] .hero p{color:#9AA3C4!important}
+body[data-v="a"] .field input{color:#F4EDDE!important}
+body[data-v="a"] .field input::placeholder{color:#6F7899!important}
+body[data-v="a"] .field .cc{color:#EFCE8E!important}
+body[data-v="a"] .btn.primary{background:linear-gradient(160deg,#F3D79A,#BE8A33)!important;color:#1E1405!important;box-shadow:0 16px 34px rgba(190,138,51,.3)!important}
+body[data-v="a"] .btn.ghost{background:rgba(255,255,255,.06)!important;color:#EDE7D8!important;border:1px solid rgba(255,255,255,.13)!important}
+body[data-v="a"] .err{color:#FF9E8F!important}
+body[data-v="a"] .who .av2{background:rgba(255,255,255,.07)!important;color:#EFCE8E!important;border:1px solid rgba(255,255,255,.12)!important}
+body[data-v="a"] .tag{background:rgba(231,188,114,.14)!important;color:#EFCE8E!important}
+body[data-v="a"] .wdays .ok{background:rgba(127,217,171,.13)!important;color:#7FD9AB!important}
+body[data-v="a"] .wdays .miss{background:rgba(244,198,128,.13)!important;color:#F4C680!important}
+body[data-v="a"] .stat div{background:rgba(255,255,255,.05)!important}
+body[data-v="a"] .stat b{color:#F6F0E2!important}
+body[data-v="a"] .sg p{color:#C8CEE5!important}
+body[data-v="a"] .codebox b{color:#F0D194!important}
+body[data-v="a"] .big{color:#F7F0DF!important}
+body[data-v="a"] .wave i{background:rgba(255,255,255,.14)!important}
+body[data-v="a"] .wave i.on{background:linear-gradient(180deg,#F3D79A,#BE8A33)!important}
+body[data-v="a"] .scrub .bar{background:rgba(255,255,255,.12)!important}
+body[data-v="a"] .scrub .bar b{background:linear-gradient(90deg,#F3D79A,#BE8A33)!important}
+body[data-v="a"] .ctrl .p{background:linear-gradient(160deg,#F3D79A,#BE8A33)!important;color:#1E1405!important;box-shadow:0 18px 40px rgba(190,138,51,.34),0 0 0 7px rgba(231,188,114,.10)!important}
+body[data-v="a"] .ctrl .s{background:rgba(255,255,255,.07)!important;color:#EFCE8E!important;border:1px solid rgba(255,255,255,.10)!important}
+body[data-v="a"] .rc.on{background:rgba(231,188,114,.16)!important;color:#EFCE8E!important;border-color:rgba(231,188,114,.35)!important}
+body[data-v="a"] .reps div.on{background:linear-gradient(160deg,#F3D79A,#BE8A33)!important;color:#1E1405!important}
+body[data-v="a"] .stepper b{color:#F2ECDF!important}
+body[data-v="a"] .stepper button{background:rgba(255,255,255,.08)!important;color:#EFCE8E!important;box-shadow:none!important}
+body[data-v="a"] .ctl2>div{color:#EFCE8E!important}
+body[data-v="a"] .tabbar div.on svg{stroke-width:1.8}
