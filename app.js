@@ -201,19 +201,21 @@ function surahName(n) { const s = META && META.surahs.find(x => x[0] === n); ret
 function surahAyahs(n) { const s = META && META.surahs.find(x => x[0] === n); return s ? s[2] : 0; }
 
 async function text(s) {
-  if (cache[s]) return cache[s];
-  if (s === 67 && FALLBACK.length) { cache[s] = FALLBACK; }
+  if (cache[s] && cache[s].length) return cache[s];
+  if (s === 67 && FALLBACK.length) { cache[s] = FALLBACK; return cache[s]; }
   try {
     const r = await fetchT(`https://api.alquran.cloud/v1/surah/${s}/quran-uthmani`, null, 9000);
     const j = await r.json();
-    cache[s] = j.data.ayahs.map((a, i) => {
+    const list = (j && j.data && j.data.ayahs) ? j.data.ayahs.map((a, i) => {
       let t = a.text;
       if (i === 0 && s !== 1 && s !== 9) t = stripBasmala(t);
       return t.trim();
-    });
+    }) : [];
+    if (list.length) { cache[s] = list; S.textErr = false; }
+    else { S.textErr = true; if (s === 67 && FALLBACK.length) cache[s] = FALLBACK; }
   } catch (e) {
-    if (!cache[s]) cache[s] = (s === 67 ? FALLBACK : []);
     S.textErr = true;
+    if (s === 67 && FALLBACK.length) cache[s] = FALLBACK;
   }
   return cache[s] || [];
 }
@@ -359,11 +361,12 @@ function screenPick() {
 function screenRead(ayahs) {
   const c = S.cur;
   if (!ayahs || !ayahs.length) {
+    const failed = !!S.textErr;
     return `<div class="screen">${appbar(`${surahName(S.ward.s)} · الجزء ${num(S.juz)}`, 'عبد الرحمن', 'ع')}
     <div class="body"><div class="card pad" style="padding:22px;text-align:center;margin-top:20px">
-      <b style="font-size:13.5px">النص مش محمّل</b>
-      <p class="lede" style="margin:8px 0 14px;font-size:12px">مفيش اتصال بالإنترنت. جرّب تاني أول ما الشبكة ترجع.</p>
-      <div class="btn primary tap" id="retrytext">جرّب تاني</div>
+      <b style="font-size:13.5px">${failed ? 'النص مش محمّل' : 'بحمّل النص…'}</b>
+      <p class="lede" style="margin:8px 0 14px;font-size:12px">${failed ? 'مفيش اتصال بالإنترنت. جرّب تاني أول ما الشبكة ترجع.' : 'لحظة واحدة.'}</p>
+      ${failed ? '<div class="btn primary tap" id="retrytext">جرّب تاني</div>' : ''}
     </div></div>${tabbar('ward')}</div>`;
   }
   const from = Math.max(S.ward.f, c - 1), to = Math.min(S.ward.t, c + 1);
@@ -1319,8 +1322,8 @@ function bindParent() {
 function bindRead() {
   bindTabbar();
   const rt = $('#retrytext');
-  if (rt) rt.onclick = async () => { rt.textContent = 'بحمّل…'; await text(S.ward.s); render(); };
-  $('#openplay').onclick = () => go('play');
+  if (rt) rt.onclick = async () => { rt.textContent = 'بحمّل…'; delete cache[S.ward.s]; S.textErr = false; await text(S.ward.s); render(); };
+  const op = $('#openplay'); if (op) op.onclick = () => go('play');
   const pa = $('#preva'), na = $('#nexta'), ns = $('#nexts');
   if (pa) pa.onclick = () => { if (S.cur > S.ward.f) { S.cur--; savePos(); render(); } };
   if (na) na.onclick = () => { if (S.cur < S.ward.t) { S.cur++; savePos(); render(); } };
