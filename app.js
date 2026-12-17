@@ -294,7 +294,7 @@ function boxCard(juz) {
     <div class="rail">${Array.from({ length: 30 }, (_, k) => `<div class="c ${k + 1 <= done ? 'done' : k + 1 === at ? 'last' : ''}">${num(k + 1)}</div>`).join('')}</div>
     <div class="legend"><span><i style="background:#e9eeff"></i>محفوظ</span><span><i style="background:#3b62ff"></i>آخر جزء وصله</span><span><i style="background:#f4f6fb"></i>لسه</span></div>
     <div class="stat">
-      <div><b class="mono">${num(ayat)}</b><span>آية محفوظة من ${num(AYAT_TOTAL)}</span></div>
+      <div><b class="mono">${num(ayat)}</b><span>آية من ${num(AYAT_TOTAL)}</span></div>
       <div><b class="mono">${num(done)}</b><span>أجزاء من ${num(30)}</span></div>
       <div><b class="mono">${num(pct)}٪</b><span>من المصحف</span></div>
     </div>

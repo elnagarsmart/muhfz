@@ -426,3 +426,4 @@ h1{letter-spacing:-.5px}
 .mini .m2{font-size:11.5px!important}
 .stat span{font-size:11px!important}
 .week .wtop span{font-size:12px!important;font-weight:600}
+.stat span{white-space:nowrap}
