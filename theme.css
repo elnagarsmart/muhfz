@@ -452,3 +452,5 @@ body[data-font="reem"] .hdr h1{font-weight:600}
 .promo{padding:12px 14px!important}
 body[data-v] .stu{padding:var(--pad-card)!important}
 body[data-v] .note{padding:var(--pad-card)!important}
+body .wait-card{padding:var(--pad-card)!important;border-radius:var(--r-card)!important}
+.wait-card h1{font-size:var(--fs-h1)!important;line-height:1.35!important}
