@@ -1,6 +1,13 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const app = () => $('#app');
+function codeErrText(e) {
+  return e === 'used' ? 'الكود ده اتستخدم قبل كده — اطلب كود جديد من الأستاذ'
+    : e === 'expired' ? 'الكود انتهت صلاحيته — اطلب كود جديد'
+    : e === 'revoked' ? 'الكود ده ملغي — اطلب كود جديد'
+    : e === 'throttled' ? 'محاولات كتير — استنى شوية'
+    : 'الكود غلط';
+}
 
 const REC = [
   { n: 'الحصري المعلم', f: 'Husary_Muallim_128kbps' },
@@ -166,7 +173,7 @@ function screenLogin() {
     <p>اكتب الكود اللي وصلك من أستاذ الحلقة. كل كود بيفتح حساب واحد بس: الأستاذ، الطالب، أو ولي الأمر.</p>
     <div class="field"><span class="cc">#</span><div class="cur"></div><input id="lcode" inputmode="text" autocapitalize="characters" autocomplete="off" placeholder="كود الدخول" maxlength="6" value=""></div>
     <div class="btn primary sm tap" id="lgo">دخول</div>
-    <div class="err" id="err"></div>
+    <div class="err" id="err">${S.linkErr ? codeErrText(S.linkErr) : ''}</div>
     <p style="text-align:center;font-size:11px;color:#98a2b3;margin:14px 0 0">مفيش كود؟ اطلبه من أستاذ الحلقة.</p>
     </div>
     <div style="text-align:center;padding:0 26px 26px"><div style="font-family:'Amiri Quran',serif;font-size:16px;color:#c3cbd9;line-height:1.9">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا</div></div>
@@ -371,9 +378,9 @@ function screenCodes() {
       <div class="codebox"><span>${role === 'student' ? 'كود الطالب' : 'كود ولي الأمر'}</span>
         <b class="mono">${code || '—'}</b>
         <em style="font-size:9.5px;color:var(--muted);font-style:normal">${code ? expTxt(exp) : 'مفيش كود شغّال'}</em></div>
-      <div class="tap btn ghost" style="height:38px;flex:0 0 auto;padding:0 9px;font-size:11px" data-share="${code || ''}" data-who="${s.name}">شارك</div>
-      <div class="tap btn ghost" style="height:38px;flex:0 0 auto;padding:0 9px;font-size:11px" data-new="${s.id}|${role}">جديد</div>
-      <div class="tap btn ghost" style="height:38px;flex:0 0 auto;padding:0 9px;font-size:11px" data-revoke="${code || ''}">إلغاء</div>
+      <div class="tap btn ghost" style="height:38px;flex:0 0 auto;padding:0 10px;font-size:11px;border-radius:12px" data-share="${code || ''}" data-who="${s.name}">شارك</div>
+      <div class="tap btn ghost" style="height:38px;flex:0 0 auto;padding:0 10px;font-size:11px;border-radius:12px" data-new="${s.id}|${role}">جديد</div>
+      <div class="tap btn ghost" style="height:38px;flex:0 0 auto;padding:0 10px;font-size:11px;border-radius:12px" data-revoke="${code || ''}">إلغاء</div>
     </div>
     ${code ? `<div class="mono" style="font-size:9.5px;color:#98a2b3;margin-top:6px;word-break:break-all;direction:ltr;text-align:left">${link(code)}</div>` : ''}`;
   const card = (s) => `<div class="card pad" style="margin-bottom:10px">
@@ -459,7 +466,7 @@ async function render() {
 function bindTabbar() {
   $$('[data-go]').forEach(el => el.onclick = () => {
     const k = el.dataset.go;
-    if (k === 'box') go(S.role === 'parent' ? 'parent' : S.role === 'teacher' ? 'teacher' : 'box');
+    if (k === 'box') go(S.role === 'guardian' ? 'parent' : S.role === 'teacher' ? 'teacher' : 'box');
     else if (k === 'ward') go(S.role === 'teacher' ? 'pick' : 'read');
     else go('play');
   });
@@ -478,11 +485,7 @@ function bindLogin() {
       const res = await rpc('redeem_code', { p_code: code, p_client: client });
       if (!res || !res.ok) {
         btn.textContent = 'دخول';
-        err.textContent = res && res.error === 'used' ? 'الكود ده اتستخدم قبل كده — اطلب كود جديد من الأستاذ'
-          : res && res.error === 'expired' ? 'الكود انتهت صلاحيته — اطلب كود جديد'
-          : res && res.error === 'revoked' ? 'الكود ده ملغي — اطلب كود جديد'
-          : res && res.error === 'throttled' ? 'محاولات كتير — استنى شوية'
-          : 'الكود غلط';
+        err.textContent = codeErrText(res && res.error);
         return;
       }
       saveSession(res);
@@ -519,7 +522,7 @@ function bindRoles() {
   $$('[data-role]').forEach(el => el.onclick = () => {
     S.role = el.dataset.role;
     store.set('role', S.role);
-    go(S.role === 'teacher' ? 'teacher' : S.role === 'parent' ? 'parent' : 'box');
+    go(S.role === 'teacher' ? 'teacher' : S.role === 'guardian' ? 'parent' : 'box');
   });
 }
 
@@ -697,13 +700,14 @@ audio.addEventListener('loadedmetadata', tick);
       saveSession(res);
       S.role = res.role;
       if (res.role === 'teacher') { await loadTeacher(); S.route = 'teacher'; render(); return; }
-      await loadStudent(); S.route = res.role === 'parent' ? 'parent' : 'box'; render(); return;
+      await loadStudent(); S.route = res.role === 'guardian' ? 'parent' : 'box'; render(); return;
     }
+    S.linkErr = (res && res.error) || 'code';
   }
   if (serverOn() && T.token) {
     S.role = T.role;
     if (T.role === 'teacher') { await loadTeacher(); S.route = 'teacher'; render(); return; }
-    await loadStudent(); S.route = T.role === 'parent' ? 'parent' : 'box'; render(); return;
+    await loadStudent(); S.route = T.role === 'guardian' ? 'parent' : 'box'; render(); return;
   }
   const pos = store.get('pos', null);
   if (pos && pos.s) { S.ward = { s: pos.s, f: pos.f, t: pos.t, rec: pos.rec ?? 0, rep: pos.rep ?? 3 }; S.cur = pos.cur || pos.f; S.juz = pos.juz || 29; }
@@ -711,7 +715,7 @@ audio.addEventListener('loadedmetadata', tick);
   if (['login', 'roles', 'teacher', 'pick', 'read', 'play', 'box', 'parent'].includes(route)) {
     S.route = route;
   } else {
-    S.route = S.role ? (S.role === 'teacher' ? 'teacher' : S.role === 'parent' ? 'parent' : 'box') : 'login';
+    S.route = S.role ? (S.role === 'teacher' ? 'teacher' : S.role === 'guardian' ? 'parent' : 'box') : 'login';
   }
   if (S.route === 'box' || S.route === 'parent') S.juz = (students[S.student] || students[0]).juz || 29;
   render();
