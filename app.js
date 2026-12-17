@@ -695,6 +695,7 @@ function recSheet() {
   return `<div class="sheet" id="recsheet">
     <div class="sheetcard">
       <div class="sheet-h"><b>سجّل تلاوتك</b><div class="x tap" id="recclose">✕</div></div>
+      <div class="reclab">الوقت</div>
       <div class="rectimer mono" id="rectimer">٠:٠٠</div>
       <div class="recwave" id="recwave">${Array.from({ length: 21 }, () => '<i></i>').join('')}</div>
       <div class="recbtns">

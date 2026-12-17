@@ -284,7 +284,8 @@ body[data-v="a"] h1.disp{color:#F7F1E3!important}
 .sheet-h{display:flex;align-items:center;margin-bottom:10px}
 .sheet-h b{font-size:14px;color:#F2ECDF;flex:1}
 .sheet-h .x{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.07);color:#C8CEE5}
-.rectimer{text-align:center;font-size:30px;font-weight:700;color:#F7F1E3;margin:10px 0 6px;letter-spacing:1px}
+.reclab{text-align:center;font-size:10.5px;letter-spacing:2px;color:#8B94B6;margin-top:6px}
+.rectimer{text-align:center;font-size:42px;font-weight:700;color:#F7F1E3;margin:12px 0 8px;letter-spacing:3px;line-height:1}
 .recwave{display:flex;align-items:center;justify-content:center;gap:3px;height:44px;margin-bottom:14px}
 .recwave i{width:3px;height:10px;border-radius:2px;background:rgba(231,188,114,.35)}
 .recwave i:nth-child(3n){height:22px}.recwave i:nth-child(4n){height:16px}.recwave i:nth-child(5n){height:28px}
