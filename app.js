@@ -378,10 +378,15 @@ function suggCard(s) {
 function screenBox() {
   const s = (serverOn() && STU) ? { n: STU.student.name, juz: STU.student.juz } : (students[S.student] || students[0]);
   return `<div class="screen">${appbar('صندوق الحفظ', s.n, s.n[0])}
-  <div class="body">
+  <div class="body scroll-body">
     <div class="hdr"><h1>${s.n}</h1><div class="sub">ورد اليوم جاهز · الجزء ${num(S.juz)}</div></div>
     ${boxCard(s.juz)}
     ${suggCard(s)}
+    <div class="recbox">
+      <div class="spread"><b style="font-size:13px">تلاوتك</b><span class="mono recct">${arPlural((S.recs || []).length, 'تسجيل واحد', 'تسجيلين', 'تسجيلات', 'تسجيل')}</span></div>
+      <div class="btn primary tap" id="recopen" style="margin-top:10px">● سجّل تلاوتك</div>
+      <div class="reclist">${recListHtml((S.recs || []).slice(0, 3), 'student')}</div>
+    </div>
     <div class="actions"><div class="btn primary tap" id="openward">افتح الورد</div><div class="btn ghost tap" data-go="listen">استمع</div></div>
   </div>${tabbar('box')}</div>`;
 }
@@ -410,7 +415,7 @@ function screenTeacherServer() {
   return `<div class="screen">${appbar(T.name || 'أستاذ', 'أستاذ', 'أ')}
   <div class="body">
     <div class="hdr"><h1>طلابي</h1><span class="cnt mono">${arPlural(T.students.length, 'طالب واحد', 'طالبين', 'طلاب', 'طالب')} · ${arPlural(wait, 'مستني واحد', 'مستنيين', 'مستنيين الاقتراح', 'مستني الاقتراح')}</span></div>
-    <div class="addbar" style="margin:2px 0 12px"><div class="btn primary tap" id="codes">الأكواد واللينكات</div><div class="btn ghost tap" id="addstu2">+ طالب</div></div>
+    <div class="addbar" style="margin:2px 0 12px"><div class="btn primary tap" id="recsbtn">التلاوات${(S.recs || []).filter(r => r.status === 'new').length ? ' · ' + num((S.recs || []).filter(r => r.status === 'new').length) : ''}</div><div class="btn ghost tap" id="codes">الأكواد</div><div class="btn ghost tap" id="addstu2">+ طالب</div></div>
     <div class="scroll" style="max-height:calc(100% - 210px);padding-bottom:6px">${rows || '<p class="lede" style="margin-top:30px">مفيش طلاب لسه — دوس «+ طالب».</p>'}</div>
   </div>${tabbar('box')}</div>`;
 }
@@ -662,11 +667,163 @@ function bindOwner() {
   const out = $('#signout'); if (out) out.onclick = () => { store.del('token'); store.del('sbat'); location.reload(); };
 }
 
+
+/* ================= التلاوات ================= */
+let REC_MR = null, REC_CHUNKS = [], REC_START = 0, REC_TIMER = null, REC_BLOB = null;
+
+function recStatusChip(st) {
+  return st === 'ok' ? '<span class="rchip ok">اتقبلت</span>'
+    : st === 'redo' ? '<span class="rchip redo">محتاجة إعادة</span>'
+    : '<span class="rchip new">مستنية المراجعة</span>';
+}
+
+function recListHtml(items, role) {
+  if (!items || !items.length) return '<p class="lede" style="margin:8px 2px">مفيش تلاوات لسه.</p>';
+  return items.map(r => `<div class="reccard">
+    <div class="recrow"><b>${role === 'teacher' ? (r.student || '') : surahName(r.surah)}</b>
+      ${recStatusChip(r.status)}</div>
+    <div class="recmeta mono">${surahName(r.surah)} · ${num(r.ayah_from)}–${num(r.ayah_to)} · ${num(Math.max(1, Math.round((r.seconds || 0) / 60)))} د</div>
+    ${r.note ? `<div class="recnote">«${r.note}»</div>` : ''}
+    <div class="recact">
+      <div class="btn ghost sm tap" data-play="${r.id}">▶ اسمع</div>
+      ${role === 'teacher' && r.status !== 'ok' ? `<div class="btn primary sm tap" data-ok="${r.id}">صح</div>` : ''}
+      ${role === 'teacher' && r.status !== 'redo' ? `<div class="btn ghost sm tap" data-redo="${r.id}">محتاج إعادة</div>` : ''}
+    </div></div>`).join('');
+}
+
+function recSheet() {
+  return `<div class="sheet" id="recsheet">
+    <div class="sheetcard">
+      <div class="sheet-h"><b>سجّل تلاوتك</b><div class="x tap" id="recclose">✕</div></div>
+      <div class="rectimer mono" id="rectimer">٠:٠٠</div>
+      <div class="recwave" id="recwave">${Array.from({ length: 21 }, () => '<i></i>').join('')}</div>
+      <div class="recbtns">
+        <div class="recbtn tap" id="recstart">●</div>
+      </div>
+      <div class="rechint" id="rechint">دوس الزرار الأحمر وابدأ تلاوتك</div>
+      <div class="btn primary tap" id="recsend" style="display:none;margin-top:14px">ابعت للأستاذ</div>
+      <div class="err" id="recerr"></div>
+    </div></div>`;
+}
+
+function bindRecorder() {
+  const sheet = $('#recsheet'); if (!sheet) return;
+  const start = $('#recstart'), timerEl = $('#rectimer'), hint = $('#rechint'), send = $('#recsend'), err = $('#recerr');
+  const close = $('#recclose');
+  if (close) close.onclick = () => { stopTracks(); sheet.remove(); };
+  let audioEl = null;
+  function stopTracks() { if (REC_MR && REC_MR.state !== 'inactive') { try { REC_MR.stop(); } catch (e) {} } if (REC_TIMER) clearInterval(REC_TIMER); }
+  start.onclick = async () => {
+    if (REC_MR && REC_MR.state === 'recording') {
+      REC_MR.stop(); clearInterval(REC_TIMER);
+      start.textContent = '●'; start.classList.remove('on');
+      return;
+    }
+    err.textContent = '';
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      REC_CHUNKS = [];
+      REC_MR = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm', audioBitsPerSecond: 24000 });
+      REC_MR.ondataavailable = (e) => { if (e.data && e.data.size) REC_CHUNKS.push(e.data); };
+      REC_MR.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        REC_BLOB = new Blob(REC_CHUNKS, { type: 'audio/webm' });
+        hint.textContent = `سجلت ${fmt(Math.round((Date.now() - REC_START) / 1000))} — اسمعها الأول`;
+        send.style.display = 'block';
+        if (audioEl) { audioEl.pause(); }
+        audioEl = new Audio(URL.createObjectURL(REC_BLOB));
+      };
+      REC_MR.start();
+      REC_START = Date.now();
+      start.textContent = '■'; start.classList.add('on');
+      hint.textContent = 'بنسجل… دوس ■ لما تخلص';
+      REC_TIMER = setInterval(() => { timerEl.textContent = fmt(Math.round((Date.now() - REC_START) / 1000)); }, 250);
+    } catch (e) {
+      err.textContent = 'محتاجين إذن المايك من المتصفح';
+    }
+  };
+  send.onclick = async () => {
+    if (!REC_BLOB) return;
+    send.textContent = 'بنبعت…';
+    const b64 = await blobToB64(REC_BLOB);
+    const secs = Math.round((Date.now() - REC_START) / 1000);
+    const res = await rpc('rec_submit', {
+      p_token: T.token, p_surah: S.ward.s, p_from: S.ward.f, p_to: S.ward.t,
+      p_mime: REC_BLOB.type || 'audio/webm', p_seconds: secs, p_audio: b64
+    });
+    if (res && res.ok) {
+      sheet.remove();
+      S.toast = 'وصلت للأستاذ';
+      await loadRecs();
+      render();
+    } else {
+      send.textContent = 'ابعت للأستاذ';
+      err.textContent = (res && res.error === 'big') ? 'التسجيل طويل — خليه أقل من دقيقة' : 'مقدرناش نبعت، جرّب تاني';
+    }
+  };
+}
+
+function blobToB64(blob) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result).split(',')[1] || '');
+    fr.onerror = rej;
+    fr.readAsDataURL(blob);
+  });
+}
+
+async function loadRecs() {
+  const res = await rpc('rec_list', { p_token: T.token, p_limit: 30 });
+  if (res && res.ok) { S.recs = res.items || []; S.recRole = res.role; return true; }
+  if (new URLSearchParams(location.search).get('preview') === '1') {
+    S.recs = [
+      { id: 'r1', student: 'عبد الرحمن', surah: 67, ayah_from: 1, ayah_to: 2, status: 'new', seconds: 34, created_at: '' },
+      { id: 'r2', student: 'مريم', surah: 67, ayah_from: 1, ayah_to: 5, status: 'ok', seconds: 61, created_at: '', note: 'ممتاز، ركّز على المد' },
+      { id: 'r3', student: 'يوسف', surah: 67, ayah_from: 3, ayah_to: 4, status: 'redo', seconds: 28, created_at: '', note: 'أعد الآية ٣' }
+    ];
+    S.recRole = 'teacher';
+    return true;
+  }
+  return false;
+}
+
+async function playRec(id, btn) {
+  if (btn) btn.textContent = '…';
+  const res = await rpc('rec_audio', { p_token: T.token, p_id: id });
+  if (btn) btn.textContent = '▶ اسمع';
+  if (!res || !res.ok) return;
+  const a = new Audio('data:' + (res.mime || 'audio/webm') + ';base64,' + res.audio);
+  a.play();
+}
+
+function screenRecs() {
+  const items = S.recs || [];
+  const fresh = items.filter(r => r.status === 'new').length;
+  return `<div class="screen">${appbar('تلاوات الطلاب', 'أستاذ', 'أ')}
+  <div class="body">
+    <div class="hdr"><h1>التلاوات</h1><span class="cnt mono">${arPlural(fresh, 'واحدة مستنية', 'اتنين مستنيين', 'مستنية المراجعة', 'مستنية المراجعة')}</span></div>
+    <div class="scroll" style="padding-bottom:26px">${recListHtml(items, 'teacher')}</div>
+  </div>${tabbar('box')}</div>`;
+}
+
+function bindRecs() {
+  bindTabbar();
+  bindLinks();
+  $$('[data-play]').forEach(el => el.onclick = () => playRec(el.dataset.play, el));
+  $$('[data-ok]').forEach(el => el.onclick = async () => { await rpc('rec_review', { p_token: T.token, p_id: el.dataset.ok, p_status: 'ok', p_note: '' }); await loadRecs(); render(); });
+  $$('[data-redo]').forEach(el => el.onclick = async () => {
+    const note = prompt('ملاحظة للطالب (اختياري)') || '';
+    await rpc('rec_review', { p_token: T.token, p_id: el.dataset.redo, p_status: 'redo', p_note: note });
+    await loadRecs(); render();
+  });
+}
+
 async function render() {
   document.body.dataset.v = S.v || 'a';
   document.body.dataset.d = DIGITS;
   const r = S.route;
   if (r === 'login') { app().innerHTML = screenLogin(); bindLogin(); return; }
+  if (r === 'recs') { app().innerHTML = screenRecs(); bindRecs(); if (await loadRecs()) { app().innerHTML = screenRecs(); bindRecs(); } return; }
   if (r === 'signup') { app().innerHTML = screenSignup(); bindSignup(); return; }
   if (r === 'signin') { app().innerHTML = screenSignin(); bindSignin(); return; }
   if (r === 'otp') { app().innerHTML = screenOtp(); bindOtp(); return; }
@@ -690,6 +847,7 @@ async function render() {
   if (r === 'box') {
     app().innerHTML = screenBox(); bindBox();
     if (serverOn() && !STU && T.token) { if (await loadStudent()) { app().innerHTML = screenBox(); bindBox(); } }
+    if (await loadRecs()) { app().innerHTML = screenBox(); bindBox(); }
     return;
   }
   if (r === 'parent') {
@@ -795,6 +953,7 @@ function bindTeacherServer() {
   bindTabbar();
   $$('[data-ss]').forEach(el => el.onclick = () => { S.student = +el.dataset.ss; S.forStudent = true; go('pick'); });
   const c = $('#codes'); if (c) c.onclick = () => go('codes');
+  const rb = $('#recsbtn'); if (rb) rb.onclick = () => go('recs');
   const a = $('#addstu2');
   if (a) a.onclick = async () => {
     const name = prompt('اسم الطالب');
@@ -864,7 +1023,14 @@ function bindPick() {
 
 function bindBox() {
   bindTabbar();
+  bindLinks();
   $('#openward').onclick = () => { S.cur = S.ward.f; go('read'); };
+  const ro = $('#recopen');
+  if (ro) ro.onclick = () => {
+    app().insertAdjacentHTML('beforeend', recSheet());
+    bindRecorder();
+  };
+  $$('[data-play]').forEach(el => el.onclick = () => playRec(el.dataset.play, el));
 }
 
 function bindParent() {
@@ -967,7 +1133,7 @@ audio.addEventListener('loadedmetadata', tick);
   const pos = store.get('pos', null);
   if (pos && pos.s) { S.ward = { s: pos.s, f: pos.f, t: pos.t, rec: pos.rec ?? 0, rep: pos.rep ?? 3 }; S.cur = pos.cur || pos.f; S.juz = pos.juz || 29; }
   S.role = store.get('role', null);
-  if (['login', 'roles', 'teacher', 'codes', 'pick', 'read', 'play', 'box', 'parent', 'signup', 'signin', 'otp', 'pending', 'owner'].includes(route)) {
+  if (['login', 'roles', 'teacher', 'codes', 'recs', 'pick', 'read', 'play', 'box', 'parent', 'signup', 'signin', 'otp', 'pending', 'owner'].includes(route)) {
     S.route = route;
   } else {
     S.route = S.role ? (S.role === 'teacher' ? 'teacher' : S.role === 'guardian' ? 'parent' : 'box') : 'login';

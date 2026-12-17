@@ -257,3 +257,42 @@ body[data-v="a"] h1.disp{color:#F7F1E3!important}
 .lrow{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid rgba(255,255,255,.06);font-size:11.5px;color:#A9B1CE}
 .lrow b{color:#EFCE8E;font-weight:600;min-width:52px}
 .lrow span:last-child{color:#7C86A8;margin-inline-start:auto}
+
+/* ============ التلاوات ============ */
+.recbox{background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.10);
+  border-radius:22px;padding:14px;margin:14px 0;box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 20px 46px rgba(0,0,0,.42)}
+.recbox .spread b{color:#F2ECDF}
+.recct{font-size:11px;color:#98A1C2}
+.reclist{margin-top:12px}
+.reccard{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:11px 12px;margin-bottom:8px}
+.recrow{display:flex;align-items:center;gap:8px}
+.recrow b{font-size:13px;color:#F2ECDF;flex:1}
+.rchip{font-size:10px;font-weight:700;border-radius:999px;padding:3px 8px}
+.rchip.new{background:rgba(244,198,128,.16);color:#F4C680}
+.rchip.ok{background:rgba(127,217,171,.16);color:#7FD9AB}
+.rchip.redo{background:rgba(255,158,143,.15);color:#FF9E8F}
+.recmeta{font-size:10.5px;color:#8B94B6;margin-top:5px}
+.recnote{font-size:11.5px;color:#C8CEE5;margin-top:7px;line-height:1.8}
+.recact{display:flex;gap:7px;margin-top:9px}
+.recact .btn{height:32px;padding:0 11px;font-size:11.5px;border-radius:10px;flex:0 0 auto}
+
+/* sheet */
+.sheet{position:fixed;inset:0;background:rgba(4,6,16,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  display:flex;align-items:flex-end;justify-content:center;z-index:50;animation:fadeUp .3s ease both}
+.sheetcard{width:100%;max-width:430px;background:linear-gradient(180deg,#131A3A,#0A0F26);border-top-left-radius:26px;border-top-right-radius:26px;
+  border:1px solid rgba(255,255,255,.10);padding:18px 18px 26px;box-shadow:0 -20px 50px rgba(0,0,0,.6)}
+.sheet-h{display:flex;align-items:center;margin-bottom:10px}
+.sheet-h b{font-size:14px;color:#F2ECDF;flex:1}
+.sheet-h .x{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.07);color:#C8CEE5}
+.rectimer{text-align:center;font-size:30px;font-weight:700;color:#F7F1E3;margin:10px 0 6px;letter-spacing:1px}
+.recwave{display:flex;align-items:center;justify-content:center;gap:3px;height:44px;margin-bottom:14px}
+.recwave i{width:3px;height:10px;border-radius:2px;background:rgba(231,188,114,.35)}
+.recwave i:nth-child(3n){height:22px}.recwave i:nth-child(4n){height:16px}.recwave i:nth-child(5n){height:28px}
+.recbtns{display:flex;justify-content:center}
+.recbtn{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;font-size:24px;color:#3A1410;
+  background:linear-gradient(160deg,#FF9E8F,#D8483A);box-shadow:0 16px 36px rgba(216,72,58,.4)}
+.recbtn.on{background:linear-gradient(160deg,#FFD9A0,#C98A2E);color:#201605;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 16px 36px rgba(201,138,46,.35)}50%{box-shadow:0 16px 46px rgba(201,138,46,.65)}}
+.rechint{text-align:center;font-size:11.5px;color:#8B94B6;margin-top:12px}
+.scroll-body{overflow-y:auto!important;padding-bottom:18px!important;-webkit-overflow-scrolling:touch}
+.scroll-body::-webkit-scrollbar{width:0}
