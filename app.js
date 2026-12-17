@@ -1,6 +1,16 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const app = () => $('#app');
+const ICON = {
+  play: '<path d="M8 5.2v13.6L19 12 8 5.2Z" fill="currentColor" stroke="none"/>',
+  pause: '<rect x="6.6" y="5" width="3.8" height="14" rx="1.7" fill="currentColor" stroke="none"/><rect x="13.6" y="5" width="3.8" height="14" rx="1.7" fill="currentColor" stroke="none"/>',
+  next: '<path d="M6 5.6v12.8L14.2 12 6 5.6Z" fill="currentColor" stroke="none"/><path d="M18 5.6v12.8"/>',
+  prev: '<path d="M18 5.6v12.8L9.8 12 18 5.6Z" fill="currentColor" stroke="none"/><path d="M6 5.6v12.8"/>',
+  close: '<path d="M6.6 6.6l10.8 10.8M17.4 6.6L6.6 17.4"/>'
+};
+function icon(n) {
+  return `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[n] || ''}</svg>`;
+}
 function codeErrText(e) {
   return e === 'used' ? 'الكود ده اتستخدم قبل كده — اطلب كود جديد من الأستاذ'
     : e === 'expired' ? 'الكود انتهت صلاحيته — اطلب كود جديد'
@@ -218,7 +228,7 @@ function screenTeacher() {
     <div class="hdr"><h1>طلابي</h1><span class="cnt mono">${counter}</span></div>
     <div class="search">ابحث باسم الطالب…</div>
     <div class="scroll" style="max-height:calc(100% - 200px);padding-bottom:6px">
-    ${students.map((s, i) => `<div class="stu tap" data-student="${i}"><div class="av">${s.n[0]}</div>
+    ${students.map((s, i) => `<div class="stu tap" data-student="${i}" data-st="${s.st || 'new'}"><div class="av">${s.n[0]}</div>
       <div class="inf"><b>${s.n}</b><div class="rail3">${Array.from({ length: 15 }, (_, k) => `<i class="${k < Math.min(15, Math.round(s.juz / 30 * 15)) ? 'on' : ''}"></i>`).join('')}</div></div>
       <div class="rt"><b class="${s.st === 'wait' ? 'wait' : s.st === 'done' ? 'done' : ''}">${s.st === 'new' ? 'اقتراح جديد' : s.st === 'wait' ? 'مستني اقتراح' : 'خلص الجزء'}</b><span>${s.d}</span></div></div>`).join('')}
     </div>
@@ -279,20 +289,20 @@ function screenRead(ayahs) {
         ? `<div class="navbtn primary tap" id="nexts">السورة اللي بعدها ›</div>`
         : `<div class="navbtn tap" id="nexta">الآية اللي بعدها ›</div>`}
     </div>
-    <div class="mini tap" id="openplay"><div class="pb">${S.playing ? '❚❚' : '▶'}</div><div><div class="m1">${rec}</div><div class="m2">الآية ${num(c - S.ward.f + 1)} من ${num(wardCount())} · تكرار ${num(S.ward.rep)} مرات</div></div><div class="rr">تكرار ${num(S.ward.rep)}</div></div>
+    <div class="mini tap" id="openplay"><div class="pb" style="--p:${Math.round((c - S.ward.f + 1) / wardCount() * 100)}">${icon(S.playing ? 'pause' : 'play')}</div><div><div class="m1">${rec}</div><div class="m2">الآية ${num(c - S.ward.f + 1)} من ${num(wardCount())} · تكرار ${num(S.ward.rep)} مرات</div></div><div class="rr">تكرار ${num(S.ward.rep)}</div></div>
   </div>${tabbar('ward')}</div>`;
 }
 
 function screenPlay(ayahs) {
   const c = S.cur, i = c - S.ward.f;
   const t = (ayahs || [])[i] || '';
-  return `<div class="screen"><div class="pltop"><div class="x tap" id="closeplay">✕</div><div class="t"><b>سورة ${surahName(S.ward.s)}</b><span>الجزء ${num(S.juz)} · عبد الرحمن</span></div><div style="width:34px"></div></div>
+  return `<div class="screen"><div class="pltop"><div class="x tap" id="closeplay">${icon('close')}</div><div class="t"><b>سورة ${surahName(S.ward.s)}</b><span>الجزء ${num(S.juz)} · عبد الرحمن</span></div><div style="width:34px"></div></div>
   <div class="stage">
     <p class="big">${(()=>{const w=String(t).trim().split(/\s+/);const tail=w.length>2?w.splice(-2).join(' '):w.join(' ');const head=w.length>2?w.join(' ')+' ':'';return head+'<span class="tail">'+tail+' <span class="num" style="display:inline-grid;place-items:center;min-width:25px;height:25px;padding:0 4px;border-radius:999px;background:rgba(42,79,224,.10);color:#2a4fe0;font-family:\'IBM Plex Sans Arabic\',sans-serif;font-size:10.5px;font-weight:600;vertical-align:middle">'+num(c)+'</span></span>'})()}</p>
     <div class="count mono">الآية ${num(c - S.ward.f + 1)} من ${num(wardCount())} · <span style="color:#8b94a6">${c < S.ward.t ? 'التالي: الآية ' + num(c + 1) : 'آخر آية في الورد'}</span></div>
     <div class="wave">${Array.from({ length: 23 }, (_, k) => `<i class="${k < 15 ? 'on' : ''}" style="height:${[8,14,22,11,18,28,15,34,20,26,38,22,30,16,24,12,18,9,14,7,11,6,13][k]}px"></i>`).join('')}</div>
     <div class="scrub"><span id="t0">٠:٠٠</span><div class="bar" id="bar"><b id="fill" style="width:0%"></b><i id="knob" style="inset-inline-start:0%"></i></div><span id="t1">٠:٠٠</span></div>
-    <div class="ctrl"><div class="s tap" id="prev">⏮</div><div class="p tap" id="play">${S.playing ? '❚❚' : '▶'}</div><div class="s tap" id="next">⏭</div></div>
+    <div class="ctrl"><div class="s tap" id="prev">${icon('prev')}</div><div class="p tap" id="play">${icon(S.playing ? 'pause' : 'play')}</div><div class="s tap" id="next">${icon('next')}</div></div>
   </div>
   <div class="sect"><p class="lb">القارئ</p><div class="rchips">${REC.map((r, k) => `<div class="rc tap ${k === S.ward.rec ? 'on' : ''}" data-rec="${k}">${r.n}</div>`).join('')}</div></div>
   <div class="sect"><p class="lb">التكرار</p><div class="reps">${[1, 2, 3, 5, 10].map(n => `<div class="tap ${n === S.ward.rep ? 'on' : ''}" data-rep="${n}">${num(n)}</div>`).join('')}</div></div>
@@ -356,7 +366,7 @@ function screenParent() {
 
 function screenTeacherServer() {
   const wait = T.students.filter(s => !s.suggestion).length;
-  const rows = T.students.map((s, i) => `<div class="stu tap" data-ss="${i}"><div class="av">${s.name[0] || 'ط'}</div>
+  const rows = T.students.map((s, i) => `<div class="stu tap" data-ss="${i}" data-st="${s.suggestion ? 'new' : 'wait'}"><div class="av">${s.name[0] || 'ط'}</div>
     <div class="inf"><b>${s.name}</b><div class="rail3">${Array.from({ length: 15 }, (_, k) => `<i class="${k < Math.min(15, Math.round((s.juz || 0) / 30 * 15)) ? 'on' : ''}"></i>`).join('')}</div></div>
     <div class="rt"><b class="${s.suggestion ? '' : 'wait'}">${s.suggestion ? 'اقتراح جديد' : 'مستني اقتراح'}</b><span>${s.student_code || ''}</span></div></div>`).join('');
   return `<div class="screen">${appbar(T.name || 'أستاذ', 'أستاذ', 'أ')}
@@ -421,6 +431,7 @@ async function loadStudent() {
 }
 
 async function render() {
+  document.body.dataset.v = S.v || '';
   const r = S.route;
   if (r === 'login') { app().innerHTML = screenLogin(); bindLogin(); return; }
   if (r === 'roles') { app().innerHTML = screenRoles(); bindRoles(); return; }
@@ -689,6 +700,7 @@ audio.addEventListener('loadedmetadata', tick);
 /* ---------------- boot ---------------- */
 
 (async function boot() {
+  S.v = new URLSearchParams(location.search).get('v');
   const q = new URLSearchParams(location.search).get('r');
   const route = q || (location.hash || '').replace('#', '');
   try { META = await (await fetch('meta.json')).json(); } catch (e) { META = { surahs: [[67, 'الملك', 30]], juzSurahs: { '29': [67] } }; }
