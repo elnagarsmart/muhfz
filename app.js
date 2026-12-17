@@ -269,7 +269,7 @@ function screenPlay(ayahs) {
   const t = (ayahs || [])[i] || '';
   return `<div class="screen"><div class="pltop"><div class="x tap" id="closeplay">✕</div><div class="t"><b>سورة ${surahName(S.ward.s)}</b><span>الجزء ${num(S.juz)} · عبد الرحمن</span></div><div style="width:34px"></div></div>
   <div class="stage">
-    <p class="big">${t} <span class="num" style="display:inline-grid;place-items:center;min-width:25px;height:25px;padding:0 4px;border-radius:999px;background:#eef2ff;color:#2a4fe0;font-family:'IBM Plex Sans Arabic',sans-serif;font-size:10.5px;font-weight:600;vertical-align:middle">${num(c)}</span></p>
+    <p class="big">${(()=>{const w=String(t).trim().split(/\s+/);const tail=w.length>2?w.splice(-2).join(' '):w.join(' ');const head=w.length>2?w.join(' ')+' ':'';return head+'<span class="tail">'+tail+' <span class="num" style="display:inline-grid;place-items:center;min-width:25px;height:25px;padding:0 4px;border-radius:999px;background:rgba(42,79,224,.10);color:#2a4fe0;font-family:\'IBM Plex Sans Arabic\',sans-serif;font-size:10.5px;font-weight:600;vertical-align:middle">'+num(c)+'</span></span>'})()}</p>
     <div class="count mono">الآية ${num(c - S.ward.f + 1)} من ${num(wardCount())} · <span style="color:#8b94a6">${c < S.ward.t ? 'التالي: الآية ' + num(c + 1) : 'آخر آية في الورد'}</span></div>
     <div class="wave">${Array.from({ length: 23 }, (_, k) => `<i class="${k < 15 ? 'on' : ''}" style="height:${[8,14,22,11,18,28,15,34,20,26,38,22,30,16,24,12,18,9,14,7,11,6,13][k]}px"></i>`).join('')}</div>
     <div class="scrub"><span id="t0">٠:٠٠</span><div class="bar" id="bar"><b id="fill" style="width:0%"></b><i id="knob" style="inset-inline-start:0%"></i></div><span id="t1">٠:٠٠</span></div>

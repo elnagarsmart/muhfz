@@ -298,3 +298,112 @@ input,button{font-family:inherit}
 .navbtn.off{opacity:.35}
 .mini{padding:11px 12px}
 .mini .pb{width:46px;height:46px;font-size:16px}
+
+/* ================= GLASS / DEPTH PASS ================= */
+#app{
+  background:
+    radial-gradient(560px 380px at 8% -4%, #b9cfff 0%, rgba(185,207,255,0) 66%),
+    radial-gradient(520px 340px at 100% 4%, #d3c8ff 0%, rgba(211,200,255,0) 62%),
+    radial-gradient(620px 460px at 50% 118%, #b7e6ff 0%, rgba(183,230,255,0) 66%),
+    linear-gradient(180deg,#eef3fe,#e9eef9 55%,#e3ebf7);
+  background-attachment:fixed;
+}
+.screen{animation:fadeUp .30s cubic-bezier(.2,.85,.25,1)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* frosted surfaces */
+.card,.sg,.mini,.navbtn,.search,.stu,.role,.boxc,.week,.note,.rchips .rc,.reps div,.field,.codebox{
+  background:rgba(255,255,255,.60)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.35);
+  backdrop-filter:blur(20px) saturate(1.35);
+  border:1px solid rgba(255,255,255,.78)!important;
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset, 0 1px 2px rgba(16,24,40,.04), 0 14px 34px rgba(31,45,80,.10)!important;
+}
+.card,.boxc,.week,.sg{border-radius:22px!important}
+.stu,.role,.search,.note{border-radius:18px!important}
+.navbtn{border-radius:18px!important}
+.mini{border-radius:20px!important}
+
+/* header */
+.appbar{
+  background:rgba(255,255,255,.55);
+  -webkit-backdrop-filter:blur(18px) saturate(1.3);
+  backdrop-filter:blur(18px) saturate(1.3);
+  border-bottom:1px solid rgba(255,255,255,.65);
+  box-shadow:0 8px 24px rgba(31,45,80,.05);
+  padding:16px 18px 12px;
+}
+.appbar .title{font-size:16px;letter-spacing:-.3px}
+.appbar .title small{font-size:11px;color:#8792a6}
+
+/* typography hierarchy */
+h1{font-size:27px;letter-spacing:-.7px;font-weight:700;color:#0b1322}
+.hdr h1{font-size:26px;margin:2px 0 4px}
+.hdr .sub{font-size:12.5px;color:#8792a6}
+.hdr .cnt{font-size:11px;color:#98a2b3;letter-spacing:.02em}
+.lede{font-size:13.5px;color:#7c8798;line-height:1.8}
+.eyebrow{color:#9aa4b6}
+
+/* quran stays the hero: quieter, airier panel */
+.page{
+  background:rgba(255,255,255,.88)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(1.1);
+  backdrop-filter:blur(24px) saturate(1.1);
+  border:1px solid rgba(255,255,255,.9)!important;
+  border-radius:26px!important;
+  box-shadow:0 1px 0 rgba(255,255,255,.95) inset, 0 18px 46px rgba(31,45,80,.09)!important;
+  padding:24px 16px 14px!important;
+}
+.page .fade{background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.94) 72%)!important;height:110px}
+.ayah{line-height:2.3;margin:0 0 18px}
+.page .basmala{margin:0 0 22px;color:#9aa4b6;font-size:17px}
+.strip{margin:6px 0 12px}
+.strip .pos{font-size:11.5px;color:#8792a6}
+.strip .rail{height:4px;background:rgba(255,255,255,.7)}
+
+/* note / suggestion */
+.note{border-inline-start:3px solid #2a4fe0!important;padding:13px 14px}
+.note p{font-size:12.2px;line-height:1.9;color:#43506a}
+
+/* player bar */
+.mini{box-shadow:0 1px 0 rgba(255,255,255,.9) inset, 0 16px 38px rgba(31,45,80,.14)!important}
+.mini .pb{box-shadow:0 10px 24px rgba(42,79,224,.34)}
+.ctrl .p{transition:transform .18s cubic-bezier(.2,.85,.25,1), box-shadow .18s}
+.ctrl .p:active{transform:scale(.93)}
+.ctrl .s{background:rgba(255,255,255,.7)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.85)!important}
+.sect .lb{color:#98a2b3;letter-spacing:.14em;font-size:10px}
+
+/* bottom bar: intentional */
+.tabbar{
+  background:rgba(255,255,255,.62);
+  -webkit-backdrop-filter:blur(22px) saturate(1.4);
+  backdrop-filter:blur(22px) saturate(1.4);
+  border-top:1px solid rgba(255,255,255,.8);
+  box-shadow:0 -10px 30px rgba(31,45,80,.07);
+  padding:10px 12px 22px;
+}
+.tabbar div{border-radius:16px;transition:background .2s,color .2s,transform .18s}
+.tabbar div.on{background:rgba(42,79,224,.10);color:var(--accent)}
+.tabbar div:active{transform:scale(.95)}
+
+/* controls */
+.btn{border-radius:17px;transition:transform .16s ease, box-shadow .2s}
+.btn:active{transform:scale(.985)}
+.btn.primary{box-shadow:0 12px 28px rgba(42,79,224,.30), 0 1px 0 rgba(255,255,255,.35) inset}
+.jz,.rc,.reps div{transition:transform .16s, background .18s, box-shadow .18s}
+.jz:active,.rc:active{transform:scale(.95)}
+
+/* selected states must stay solid on glass */
+.reps div.on{background:linear-gradient(150deg,#3b62ff,#2244cc)!important;color:#fff!important;
+  border-color:transparent!important;box-shadow:0 10px 22px rgba(42,79,224,.30)!important;font-weight:700}
+.rc.on{background:rgba(42,79,224,.14)!important;border-color:rgba(42,79,224,.28)!important;color:#2a4fe0!important;font-weight:700}
+.jz.sel{background:linear-gradient(150deg,#3b62ff,#2244cc)!important;color:#fff!important;font-weight:700;
+  box-shadow:0 8px 18px rgba(42,79,224,.30)!important}
+.chip{background:rgba(42,79,224,.10)!important;border:1px solid rgba(42,79,224,.16)!important}
+.tabbar div.on{background:rgba(42,79,224,.12)!important}
+
+/* balance inside the quran panel + title clipping */
+.page{display:flex;flex-direction:column;justify-content:center}
+h1{letter-spacing:-.5px}
+.hdr h1{font-size:25px;padding-inline-end:3px;line-height:1.5}
+.appbar .title{padding-inline-end:2px}
