@@ -91,7 +91,9 @@ T.name = store.get('tname', null);
 let students = store.get('students', null) || SEED.map(s => ({ ...s, sugg: null }));
 
 const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٣٦٤٥٦٧٨٩'[d] || d);
-function num(n) { return String(n).split('').map(c => '٠١٢٣٤٥٦٧٨٩'[+c] ?? c).join(''); }
+/* أرقام لاتينية: ٥ و٠ بالخط العربي الاتنين دايرة، فالقراءة السريعة كانت بتلخبط */
+function num(n) { return String(n); }
+function numAr(n) { return String(n).split('').map(c => '٠١٢٣٤٥٦٧٨٩'[+c] ?? c).join(''); }
 
 const audio = new Audio();
 audio.preload = 'auto';
