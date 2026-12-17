@@ -49,6 +49,7 @@ const S = {
   forStudent: false,
   ward: { s: 67, f: 1, t: 5, rec: 0, rep: 3 },
   wardDay: null, wardTarget: 'all', wardNote: '',
+  font: 'cairo',
   cur: 1,
   juz: 29,
   playing: false,
@@ -102,11 +103,21 @@ function shareLink(code, name) {
   return navigator.clipboard.writeText(url).catch(() => {});
 }
 
+const FONTS = [
+  { id: 'cairo',  name: 'القاهرة',   ui: 'Cairo',           note: 'واجهة عصرية' },
+  { id: 'tajawal',name: 'تجوّل',     ui: 'Tajawal',         note: 'واجهة خفيفة' },
+  { id: 'naskh',  name: 'نسخ',       ui: 'NotoNaskhArabic', note: 'نسخ واضح' },
+  { id: 'amiri',  name: 'أميري',     ui: 'Amiri',           note: 'مصحفي' },
+  { id: 'reem',   name: 'ريم كوفي',  ui: 'ReemKufi',        note: 'كوفي' },
+  { id: 'aref',   name: 'عارف رقعة', ui: 'ArefRuqaa',       note: 'رقعة' },
+];
+
 const store = {
   get(k, d) { try { const v = localStorage.getItem('muhfz:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('muhfz:' + k, JSON.stringify(v)); } catch (e) {} },
   del(k) { try { localStorage.removeItem('muhfz:' + k); } catch (e) {} },
 };
+try { S.font = store.get('font', 'cairo') || 'cairo'; } catch (e) {}
 function bindLinks() {
   $$('.linkish[data-go]').forEach(el => el.onclick = () => go(el.dataset.go));
 }
@@ -567,10 +578,19 @@ function screenOwner() {
   const log = (S.ownerLog || []).map(e => `<div class="lrow"><span class="mono">${(e.at || '').slice(11, 16)}</span>
     <b>${e.kind === 'signup' ? 'تسجيل' : e.kind === 'approved' ? 'موافقة' : e.kind === 'disabled' ? 'إيقاف' : e.kind === 'pending' ? 'رفض' : e.kind}</b>
     <span class="mono" dir="ltr">${e.email || ''}</span></div>`).join('');
+  const cur = FONTS.find(f => f.id === S.font) || FONTS[0];
+  const fontCard = `<div class="card pad" style="margin-bottom:12px">
+    <div class="spread"><b style="font-size:12.5px">خط التطبيق</b>
+      <span class="mono" style="font-size:10.5px;color:var(--muted)">${cur.name}</span></div>
+    <p class="lede" style="margin:6px 0 0;font-size:11px">الخط بيتطبق على كل الشاشات وبيتحفظ على الجهاز.</p>
+    <div class="fontgrid">${FONTS.map(f => `<div class="fchip tap ${f.id === S.font ? 'on' : ''}" data-font="${f.id}" style="font-family:'${f.ui}',serif">
+      <b>${f.name}</b><span>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span><i>${f.note}</i></div>`).join('')}</div>
+  </div>`;
   return `<div class="screen">${appbar('مركز التحكم', 'المالك', 'م')}
   <div class="body">
     <div class="hdr"><h1>الأساتذة</h1><span class="cnt mono">${arPlural((S.ownerList || []).length, 'حساب واحد', 'حسابين', 'حسابات', 'حساب')}</span></div>
     <div class="scroll" style="padding-bottom:26px">
+      ${fontCard}
       ${rows || '<p class="lede">مفيش أساتذة لسه.</p>'}
       <h2 class="sect2">آخر الأحداث</h2>
       ${log || '<p class="lede">مفيش أحداث.</p>'}
@@ -682,6 +702,7 @@ function bindOwner() {
     await loadOwner();
     app().innerHTML = screenOwner(); bindOwner();
   };
+  $$('[data-font]').forEach(el => el.onclick = () => { S.font = el.dataset.font; store.set('font', S.font); render(); });
   $$('[data-appr]').forEach(el => el.onclick = () => set(el.dataset.appr, 'approved'));
   $$('[data-dis]').forEach(el => el.onclick = () => set(el.dataset.dis, 'disabled'));
   $$('[data-rej]').forEach(el => el.onclick = () => set(el.dataset.rej, 'pending'));
@@ -853,6 +874,9 @@ function bindRecs() {
 async function render() {
   document.body.dataset.v = S.v || 'a';
   document.body.dataset.d = DIGITS;
+  const fq = new URLSearchParams(location.search).get('font');
+  if (fq && FONTS.some(f => f.id === fq)) S.font = fq;
+  document.body.dataset.font = S.font || 'cairo';
   const r = S.route;
   if (r === 'login') { app().innerHTML = screenLogin(); bindLogin(); return; }
   if (r === 'recs') { app().innerHTML = screenRecs(); bindRecs(); if (await loadRecs()) { app().innerHTML = screenRecs(); bindRecs(); } return; }

@@ -323,3 +323,26 @@ body[data-v="a"] .body>h1,body[data-v="a"] .body .hdr h1{color:#F7F1E3!important
 body[data-v="a"] .wdays div{color:#98A1C2!important}
 body[data-v="a"] .wdays .ok i{background:rgba(127,217,171,.16)!important;color:#8FE3BC!important}
 body[data-v="a"] .wdays .miss i{background:rgba(244,198,128,.16)!important;color:#F4C680!important}
+
+/* ============ font layer ============ */
+body{font-family:var(--ui-font),system-ui,-apple-system,sans-serif!important}
+.quran,.basmala,.big{font-family:var(--quran-font),serif!important}
+.ayah{font-size:var(--q-size,22px)!important;line-height:var(--q-lh,2.2)!important}
+body[data-font="cairo"]{--ui-font:'Cairo';--quran-font:'Amiri';--q-size:22px;--q-lh:2.15}
+body[data-font="tajawal"]{--ui-font:'Tajawal';--quran-font:'Amiri';--q-size:22px;--q-lh:2.15}
+body[data-font="naskh"]{--ui-font:'NotoNaskhArabic';--quran-font:'NotoNaskhArabic';--q-size:22px;--q-lh:2.0}
+body[data-font="amiri"]{--ui-font:'Amiri';--quran-font:'Amiri';--q-size:23px;--q-lh:2.1}
+body[data-font="reem"]{--ui-font:'ReemKufi';--quran-font:'ReemKufi';--q-size:21px;--q-lh:2.05}
+body[data-font="aref"]{--ui-font:'ArefRuqaa';--quran-font:'ArefRuqaa';--q-size:22px;--q-lh:2.1}
+body[data-font="amiri"] .hdr h1,body[data-font="aref"] .hdr h1{letter-spacing:0}
+body[data-font="reem"] .hdr h1{font-weight:600}
+
+.fontgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+.fchip{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.10);
+  border-radius:14px;padding:10px 11px;display:flex;flex-direction:column;gap:5px;transition:border-color .18s ease,background .18s ease,transform .18s ease}
+.fchip b{font-size:12.5px;color:#F2ECDF;font-weight:600}
+.fchip span{font-size:15px;color:#D9DEEF;line-height:1.9;direction:rtl}
+.fchip i{font-size:9.5px;font-style:normal;color:#8B94B6}
+.fchip.on{border-color:rgba(231,188,114,.55);background:linear-gradient(180deg,rgba(231,188,114,.16),rgba(231,188,114,.06));
+  box-shadow:0 0 0 1px rgba(231,188,114,.18) inset,0 10px 26px rgba(231,188,114,.12)}
+.fchip.on b{color:#FFE6B8}
