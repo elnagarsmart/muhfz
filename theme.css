@@ -304,7 +304,7 @@ body[data-v="a"] h1.disp{color:#F7F1E3!important}
 .wcard .wtop{display:flex;align-items:center;gap:7px}
 .wcard .wtop b{font-size:12.5px;color:#F2ECDF;font-weight:600}
 .wcard .wtop .dot{width:7px;height:7px;border-radius:50%;background:#E7BC72;box-shadow:0 0 0 4px rgba(231,188,114,.14)}
-.wcard .wtag{margin-inline-start:auto;font-size:10.5px;font-weight:600;color:#F5DCA8;background:rgba(231,188,114,.20);border:1px solid rgba(231,188,114,.22);border-radius:9px;padding:3px 9px}
+.wcard .wtop .wtag{margin-inline-start:auto;font-size:11px!important;font-weight:700!important;color:#FFE6B8!important;background:rgba(231,188,114,.22)!important;border:1px solid rgba(231,188,114,.34)!important;border-radius:9px;padding:4px 10px;letter-spacing:0}
 .wcard .wmain{display:flex;align-items:baseline;gap:10px;margin-top:12px}
 .wcard .wmain b{font-size:19px;color:#F7F1E3;font-weight:700}
 .wcard .wmain span{font-size:11.5px;color:#98A1C2}

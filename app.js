@@ -382,9 +382,9 @@ function wardCard(s) {
   const w = S.wardDay;
   if (!w) return suggCard(s);
   return `<div class="wcard">
-    <div class="wtop"><span class="dot"></span><b>ورد اليوم</b><span class="wtag">${w.for_student ? 'خاص بيك' : 'للحلقة كلها'}</span></div>
+    <div class="wtop"><span class="dot"></span><b>ورد اليوم</b><span class="wtag">${S.route === 'parent' ? (w.for_student ? 'ورد ابنك' : 'ورد الحلقة') : (w.for_student ? 'خاص بيك' : 'للحلقة كلها')}</span></div>
     <div class="wmain"><b>${surahName(w.surah)}</b><span class="mono">الآيات ${num(w.from)}–${num(w.to)}</span></div>
-    <div class="wmeta"><span>تكرار ${num(w.repeat)} مرة</span><span>${REC[w.reciter] ? REC[w.reciter].n : 'المعلم'}</span></div>
+    <div class="wmeta"><span>تكرار ${arPlural(w.repeat, 'مرة واحدة', 'مرتين', 'مرات', 'مرة')}</span><span>${REC[w.reciter] ? REC[w.reciter].n : 'المعلم'}</span></div>
     ${w.note ? `<p class="wnote">«${w.note}»</p>` : ''}
     <div class="btn primary tap" id="wardopen" style="margin-top:10px">افتح ورد اليوم</div>
   </div>`;
@@ -703,7 +703,7 @@ function recListHtml(items, role) {
   return items.map(r => `<div class="reccard">
     <div class="recrow"><b>${role === 'teacher' ? (r.student || '') : surahName(r.surah)}</b>
       ${recStatusChip(r.status)}</div>
-    <div class="recmeta mono">${surahName(r.surah)} · ${num(r.ayah_from)}–${num(r.ayah_to)} · ${num(Math.max(1, Math.round((r.seconds || 0) / 60)))} د</div>
+    <div class="recmeta mono">${surahName(r.surah)} · ${num(r.ayah_from)}–${num(r.ayah_to)} · ${fmt(r.seconds || 0)}</div>
     ${r.note ? `<div class="recnote">«${r.note}»</div>` : ''}
     <div class="recact">
       <div class="btn ghost sm tap" data-play="${r.id}">▶ اسمع</div>
@@ -717,7 +717,7 @@ function recSheet() {
     <div class="sheetcard">
       <div class="sheet-h"><b>سجّل تلاوتك</b><div class="x tap" id="recclose">✕</div></div>
       <div class="reclab">الوقت</div>
-      <div class="rectimer mono" id="rectimer">٠:٠٠</div>
+      <div class="rectimer mono" id="rectimer">0:00</div>
       <div class="recwave" id="recwave">${Array.from({ length: 21 }, () => '<i></i>').join('')}</div>
       <div class="recbtns">
         <div class="recbtn tap" id="recstart">●</div>
@@ -1141,7 +1141,7 @@ audio.addEventListener('ended', () => {
 function fmt(t) {
   if (!isFinite(t)) t = 0;
   const m = Math.floor(t / 60), s = Math.floor(t % 60);
-  return num(m) + ':' + num(s).padStart(2, '٠');
+  return m + ':' + String(s).padStart(2, '0');
 }
 function tick() {
   const f = $('#fill'), k = $('#knob'), t0 = $('#t0'), t1 = $('#t1');
