@@ -63,13 +63,29 @@ const serverOn = () => !!API.url;
 const T = { token: null, role: null, name: null, students: [] };
 let STU = null;
 
+function fetchT(url, opts, ms) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms || 12000);
+  return fetch(url, Object.assign({}, opts || {}, { signal: ctl.signal })).finally(() => clearTimeout(t));
+}
+
+function signOut() {
+  try { store.del('token'); store.del('sbat'); store.del('role'); store.del('pos'); } catch (e) {}
+  T.token = null; T.name = null; T.students = []; S.role = null; STU = null;
+  location.href = location.pathname + '?r=login';
+}
+
 async function rpc(fn, body, userToken) {
-  const r = await fetch(`${API.url}/rest/v1/rpc/${fn}`, {
-    method: 'POST',
-    headers: { apikey: API.key, Authorization: 'Bearer ' + (userToken || API.key), 'Content-Type': 'application/json' },
-    body: JSON.stringify(body || {}),
-  });
-  try { return await r.json(); } catch (e) { return { ok: false, error: 'net' }; }
+  try {
+    const r = await fetchT(`${API.url}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { apikey: API.key, Authorization: 'Bearer ' + (userToken || API.key), 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {}),
+    }, 12000);
+    return await r.json();
+  } catch (e) {
+    return { ok: false, error: 'net' };
+  }
 }
 
 /* ---- Supabase Auth: كود على الإيميل ---- */
@@ -138,6 +154,10 @@ let students = store.get('students', null) || SEED.map(s => ({ ...s, sugg: null 
 const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٣٦٤٥٦٧٨٩'[d] || d);
 /* نوع الأرقام: lat (افتراضي) أو ar — بيتغيّر من اللينك ?d=ar، وسطر واحد يثبّته */
 const DIGITS = (new URLSearchParams(location.search).get('d') || 'ar');
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 function arPlural(n, one, two, few, many) {
   const k = Math.abs(Math.round(+n || 0));
   if (k === 0) return `مفيش ${few}`;
@@ -184,7 +204,7 @@ async function text(s) {
   if (cache[s]) return cache[s];
   if (s === 67 && FALLBACK.length) { cache[s] = FALLBACK; }
   try {
-    const r = await fetch(`https://api.alquran.cloud/v1/surah/${s}/quran-uthmani`);
+    const r = await fetchT(`https://api.alquran.cloud/v1/surah/${s}/quran-uthmani`, null, 9000);
     const j = await r.json();
     cache[s] = j.data.ayahs.map((a, i) => {
       let t = a.text;
@@ -192,7 +212,8 @@ async function text(s) {
       return t.trim();
     });
   } catch (e) {
-    if (!cache[s]) cache[s] = FALLBACK;
+    if (!cache[s]) cache[s] = (s === 67 ? FALLBACK : []);
+    S.textErr = true;
   }
   return cache[s] || [];
 }
@@ -287,7 +308,7 @@ function screenTeacher() {
     <div class="search">ابحث باسم الطالب…</div>
     <div class="scroll" style="max-height:calc(100% - 200px);padding-bottom:6px">
     ${students.map((s, i) => `<div class="stu tap" data-student="${i}" data-st="${s.st || 'new'}"><div class="av">${s.n[0]}</div>
-      <div class="inf"><b>${s.n}</b><div class="rail3">${Array.from({ length: 15 }, (_, k) => `<i class="${k < Math.min(15, Math.round(s.juz / 30 * 15)) ? 'on' : ''}"></i>`).join('')}</div></div>
+      <div class="inf"><b>${esc(s.n)}</b><div class="rail3">${Array.from({ length: 15 }, (_, k) => `<i class="${k < Math.min(15, Math.round(s.juz / 30 * 15)) ? 'on' : ''}"></i>`).join('')}</div></div>
       <div class="rt"><b class="${s.st === 'wait' ? 'wait' : s.st === 'done' ? 'done' : ''}">${s.st === 'new' ? 'اقتراح جديد' : s.st === 'wait' ? 'مستني اقتراح' : 'خلص الجزء'}</b><span>${s.d}</span></div></div>`).join('')}
     </div>
     <div class="addbar"><div class="btn ghost tap" id="addstu">+ طالب جديد</div><div class="btn primary tap" data-pick="1">اقتراح جماعي</div></div>
@@ -337,6 +358,14 @@ function screenPick() {
 
 function screenRead(ayahs) {
   const c = S.cur;
+  if (!ayahs || !ayahs.length) {
+    return `<div class="screen">${appbar(`${surahName(S.ward.s)} · الجزء ${num(S.juz)}`, 'عبد الرحمن', 'ع')}
+    <div class="body"><div class="card pad" style="padding:22px;text-align:center;margin-top:20px">
+      <b style="font-size:13.5px">النص مش محمّل</b>
+      <p class="lede" style="margin:8px 0 14px;font-size:12px">مفيش اتصال بالإنترنت. جرّب تاني أول ما الشبكة ترجع.</p>
+      <div class="btn primary tap" id="retrytext">جرّب تاني</div>
+    </div></div>${tabbar('ward')}</div>`;
+  }
   const from = Math.max(S.ward.f, c - 1), to = Math.min(S.ward.t, c + 1);
   const body = (ayahs || []).map((t, i) => ({ t, n: S.ward.f + i })).filter(x => x.n >= from && x.n <= to)
     .map(x => ayahHtml(x.t, x.n)).join('');
@@ -407,7 +436,7 @@ function wardCard(s) {
     <div class="wtop"><span class="dot"></span><b>ورد اليوم</b><span class="wtag">${S.route === 'parent' ? (w.for_student ? 'ورد ابنك' : 'ورد الحلقة') : (w.for_student ? 'خاص بيك' : 'للحلقة كلها')}</span></div>
     <div class="wmain"><b>${surahName(w.surah)}</b><span class="mono">الآيات ${num(w.from)}–${num(w.to)}</span></div>
     <div class="wmeta"><span>تكرار ${arPlural(w.repeat, 'مرة واحدة', 'مرتين', 'مرات', 'مرة')}</span><span>${REC[w.reciter] ? REC[w.reciter].n : 'المعلم'}</span></div>
-    ${w.note ? `<p class="wnote">«${w.note}»</p>` : ''}
+    ${w.note ? `<p class="wnote">«${esc(w.note)}</p>` : ''}
     <div class="btn primary tap" id="wardopen" style="margin-top:10px">افتح ورد اليوم</div>
   </div>`;
 }
@@ -422,7 +451,7 @@ function screenBox() {
   const s = (serverOn() && STU) ? { n: STU.student.name, juz: STU.student.juz } : (students[S.student] || students[0]);
   return `<div class="screen">${appbar('صندوق الحفظ', s.n, s.n[0])}
   <div class="body scroll-body">
-    <div class="hdr"><h1>${s.n}</h1><div class="sub">ورد اليوم جاهز · الجزء ${num(S.juz)}</div></div>
+    <div class="hdr"><h1>${esc(s.n)}</h1><div class="sub">ورد اليوم جاهز · الجزء ${num(S.juz)}</div></div>
     ${boxCard(s.juz)}
     ${wardCard(s)}
     <div class="recbox">
@@ -431,6 +460,7 @@ function screenBox() {
       <div class="reclist">${recListHtml((S.recs || []).slice(0, 3), 'student')}</div>
     </div>
     <div class="actions"><div class="btn primary tap" id="openward">افتح الورد</div><div class="btn ghost tap" data-go="listen">استمع</div></div>
+    <div class="btn ghost sm tap" data-out style="margin-top:10px">خروج من الحساب</div>
   </div>${tabbar('box')}</div>`;
 }
 
@@ -454,11 +484,12 @@ function screenParent() {
         <p class="lede" style="margin:6px 0 0;font-size:11.5px">مفيش بيانات لسه — أول ما يبعت تلاوة هتظهر هنا.</p></div>`;
   return `<div class="screen">${appbar('متابعة ولي الأمر', 'ولي الأمر', 'و')}
   <div class="body scroll-body" style="padding-bottom:120px">
-    <div class="who"><div class="av2">${s.n[0]}</div><div><b>${s.n}</b><span>صندوق الحفظ · الجزء ${num(S.juz)}</span></div><div class="tag">ولي الأمر</div></div>
+    <div class="who"><div class="av2">${esc(s.n[0])}</div><div><b>${esc(s.n)}</b><span>صندوق الحفظ · الجزء ${num(S.juz)}</span></div><div class="tag">ولي الأمر</div></div>
     ${boxCard(s.juz)}
     ${wardCard(s)}
     ${weekCard}
     <div class="actions"><div class="btn primary tap" data-go="listen">استمع للورد</div><div class="btn ghost tap" id="share">شارك</div></div>
+    <div class="btn ghost sm tap" data-out style="margin-top:10px">خروج من الحساب</div>
     <p style="text-align:center;font-size:10.5px;color:#98a2b3;margin:12px 0 0">الصندوق والاقتراح من الأستاذ — بيتحدّثوا لوحدهم</p>
   </div>${tabbar('box')}</div>`;
 }
@@ -469,7 +500,7 @@ function stuSheet() {
   return `<div class="sheet" id="stusheet"><div class="sheetcard">
     <div class="sheet-h"><b>طالب جديد</b><div class="x tap" id="stux">✕</div></div>
     <input id="stuname" class="wnoteinput" placeholder="اسم الطالب" style="margin-top:8px">
-    ${h.length ? `<div class="rchips wt-chips" style="margin-top:10px">${h.map(x => `<div class="rc tap" data-sh="${x.id}">${x.name}</div>`).join('')}</div>` : ''}
+    ${h.length ? `<div class="rchips wt-chips" style="margin-top:10px">${h.map(x => `<div class="rc tap" data-sh="${x.id}">${esc(x.name)}</div>`).join('')}</div>` : ''}
     <div class="btn primary tap" id="stusave" style="margin-top:12px">أضف الطالب</div>
     <div class="wmsg" id="stuerr"></div>
   </div></div>`;
@@ -505,13 +536,13 @@ function screenStudentEdit() {
     <div class="hdr"><h1>${st.name || 'طالب'}</h1><div class="sub">${st.student_code ? 'كود الطالب ' + st.student_code : 'تعديل الاسم وموضع الحفظ'}</div></div>
     <div class="card pad" style="padding:15px;margin-bottom:10px">
       <div class="spread"><div style="font-size:12.5px;font-weight:600">الاسم</div></div>
-      <input id="edname" class="wnoteinput" value="${st.name || ''}" style="margin-top:9px">
+      <input id="edname" class="wnoteinput" value="${esc(st.name || '')}" style="margin-top:9px">
     </div>
     <div class="card pad" style="padding:15px;margin-bottom:10px">
       <div class="spread"><div style="font-size:12.5px;font-weight:600">الحلقة</div></div>
       <div class="rchips wt-chips" style="margin-top:10px">
         <div class="rc tap ${!st.halaqa_id ? 'on' : ''}" data-eh="">بدون حلقة</div>
-        ${h.map(x => `<div class="rc tap ${st.halaqa_id === x.id ? 'on' : ''}" data-eh="${x.id}">${x.name}</div>`).join('')}
+        ${h.map(x => `<div class="rc tap ${st.halaqa_id === x.id ? 'on' : ''}" data-eh="${x.id}">${esc(x.name)}</div>`).join('')}
         <div class="rc tap" id="newh">+ حلقة</div>
       </div>
     </div>
@@ -533,11 +564,12 @@ function screenStudentEdit() {
 function screenTeacherServer() {
   const wait = T.students.filter(s => !s.suggestion).length;
   const rows = T.students.map((s, i) => `<div class="stu tap" data-ss="${i}" data-st="${s.suggestion ? 'new' : 'wait'}"><div class="av">${s.name[0] || 'ط'}</div>
-    <div class="inf"><b>${s.name}</b><div class="rail3">${Array.from({ length: 15 }, (_, k) => `<i class="${k < Math.min(15, Math.round((s.juz || 0) / 30 * 15)) ? 'on' : ''}"></i>`).join('')}</div></div>
+    <div class="inf"><b>${esc(s.name)}</b><div class="rail3">${Array.from({ length: 15 }, (_, k) => `<i class="${k < Math.min(15, Math.round((s.juz || 0) / 30 * 15)) ? 'on' : ''}"></i>`).join('')}</div></div>
     <div class="rt"><b class="${s.suggestion ? '' : 'wait'}">${s.suggestion ? 'اقتراح جديد' : 'مستني اقتراح'}</b><span>${s.student_code || ''}</span></div></div>`).join('');
   return `<div class="screen">${appbar(T.name || 'أستاذ', 'أستاذ', 'أ')}
   <div class="body">
     <div class="hdr"><h1>طلابي</h1><span class="cnt mono">${arPlural(T.students.length, 'طالب واحد', 'طالبين', 'طلاب', 'طالب')} · ${arPlural(wait, 'مستني واحد', 'مستنيين', 'مستنيين الاقتراح', 'مستني الاقتراح')}</span></div>
+    <div class="btn ghost sm tap" data-out style="margin:0 0 10px">خروج من الحساب</div>
     <div class="addbar" style="margin:2px 0 12px"><div class="btn primary tap" id="recsbtn">التلاوات${(S.recs || []).filter(r => r.status === 'new').length ? ' · ' + num((S.recs || []).filter(r => r.status === 'new').length) : ''}</div><div class="btn ghost tap" id="codes">الأكواد</div><div class="btn ghost tap" id="addstu2">+ طالب</div></div>
     <div class="scroll" style="max-height:calc(100% - 210px);padding-bottom:6px">${rows || '<p class="lede" style="margin-top:30px">مفيش طلاب لسه — دوس «+ طالب».</p>'}</div>
   </div>${tabbar('box')}</div>`;
@@ -554,13 +586,13 @@ function screenCodes() {
       <div class="codebox"><span>${role === 'student' ? 'كود الطالب' : 'كود ولي الأمر'}</span>
         <b class="mono">${code || '—'}</b>
         <em style="font-size:9.5px;color:var(--muted);font-style:normal">${code ? expTxt(exp) : 'مفيش كود شغّال'}</em></div>
-      <div class="tap btn ghost" style="height:38px;flex:0 0 auto;padding:0 10px;font-size:11px;border-radius:12px" data-share="${code || ''}" data-who="${s.name}">شارك</div>
+      <div class="tap btn ghost" style="height:38px;flex:0 0 auto;padding:0 10px;font-size:11px;border-radius:12px" data-share="${code || ''}" data-who="${esc(s.name)}">شارك</div>
       <div class="tap btn ghost" style="height:38px;flex:0 0 auto;padding:0 10px;font-size:11px;border-radius:12px" data-new="${s.id}|${role}">جديد</div>
       <div class="tap btn ghost" style="height:38px;flex:0 0 auto;padding:0 10px;font-size:11px;border-radius:12px" data-revoke="${code || ''}">إلغاء</div>
     </div>
     ${code ? `<div class="mono" style="font-size:9.5px;color:#98a2b3;margin-top:6px;word-break:break-all;direction:ltr;text-align:left">${link(code)}</div>` : ''}`;
   const card = (s) => `<div class="card pad" style="margin-bottom:10px">
-    <div class="spread"><b style="font-size:14px">${s.name}</b><span class="mono" style="font-size:11px;color:var(--muted)">${arPlural(s.juz || 0, 'جزء واحد', 'جزءين', 'أجزاء', 'جزءًا')}</span></div>
+    <div class="spread"><b style="font-size:14px">${esc(s.name)}</b><span class="mono" style="font-size:11px;color:var(--muted)">${arPlural(s.juz || 0, 'جزء واحد', 'جزءين', 'أجزاء', 'جزءًا')}</span></div>
     ${row(s, 'student', s.student_code, s.student_expires)}
     ${row(s, 'guardian', s.guardian_code, s.guardian_expires)}</div>`;
   return `<div class="screen">${appbar('الأكواد واللينكات', 'أستاذ', 'أ')}
@@ -653,7 +685,7 @@ function screenPending() {
 
 function screenOwner() {
   const rows = (S.ownerList || []).map(t => `<div class="card pad trow">
-    <div class="spread"><b>${t.name || 'أستاذ'}</b>
+    <div class="spread"><b>${esc(t.name || 'أستاذ')}</b>
       <span class="st ${t.status}">${t.status === 'approved' ? 'معتمد' : t.status === 'pending' ? 'مستني' : 'متوقف'}</span></div>
     <div class="mono tmeta" dir="ltr">${t.email || ''}</div>
     <div class="trow2">
@@ -681,6 +713,7 @@ function screenOwner() {
   <div class="body">
     <div class="hdr"><h1>الأساتذة</h1><span class="cnt mono">${arPlural((S.ownerList || []).length, 'حساب واحد', 'حسابين', 'حسابات', 'حساب')}</span></div>
     <div class="scroll" style="padding-bottom:26px">
+      <div class="btn ghost sm tap" data-out style="margin-bottom:12px">خروج من الحساب</div>
       ${fontCard}
       ${rows || '<p class="lede">مفيش أساتذة لسه.</p>'}
       <h2 class="sect2">آخر الأحداث</h2>
@@ -813,10 +846,10 @@ function recStatusChip(st) {
 function recListHtml(items, role) {
   if (!items || !items.length) return '<p class="lede" style="margin:8px 2px">مفيش تلاوات لسه.</p>';
   return items.map(r => `<div class="reccard">
-    <div class="recrow"><b>${role === 'teacher' ? (r.student || '') : surahName(r.surah)}</b>
+    <div class="recrow"><b>${role === 'teacher' ? esc(r.student || '') : surahName(r.surah)}</b>
       ${recStatusChip(r.status)}</div>
     <div class="recmeta mono">${surahName(r.surah)} · ${num(r.ayah_from)}–${num(r.ayah_to)} · ${fmt(r.seconds || 0)}</div>
-    ${r.note ? `<div class="recnote">«${r.note}»</div>` : ''}
+    ${r.note ? `<div class="recnote">«${esc(r.note)}»</div>` : ''}
     <div class="recact">
       <div class="btn ghost sm tap" data-play="${r.id}">▶ اسمع</div>
       ${role === 'teacher' && r.status !== 'ok' ? `<div class="btn primary sm tap" data-ok="${r.id}">صح</div>` : ''}
@@ -1285,6 +1318,8 @@ function bindParent() {
 
 function bindRead() {
   bindTabbar();
+  const rt = $('#retrytext');
+  if (rt) rt.onclick = async () => { rt.textContent = 'بحمّل…'; await text(S.ward.s); render(); };
   $('#openplay').onclick = () => go('play');
   const pa = $('#preva'), na = $('#nexta'), ns = $('#nexts');
   if (pa) pa.onclick = () => { if (S.cur > S.ward.f) { S.cur--; savePos(); render(); } };
@@ -1348,12 +1383,17 @@ audio.addEventListener('loadedmetadata', tick);
 
 /* ---------------- boot ---------------- */
 
+document.addEventListener('click', (e) => {
+  const o = e.target.closest && e.target.closest('[data-out]');
+  if (o) { e.preventDefault(); signOut(); }
+});
+
 (async function boot() {
   S.v = new URLSearchParams(location.search).get('v');
   const q = new URLSearchParams(location.search).get('r');
   const route = q || (location.hash || '').replace('#', '');
-  try { META = await (await fetch('meta.json')).json(); } catch (e) { META = { surahs: [[67, 'الملك', 30]], juzSurahs: { '29': [67] } }; }
-  try { FALLBACK = await (await fetch('mulk.json')).json(); } catch (e) { FALLBACK = []; }
+  try { META = await (await fetchT('meta.json', null, 6000)).json(); } catch (e) { META = { surahs: [[67, 'الملك', 30]], juzSurahs: { '29': [67] } }; }
+  try { FALLBACK = await (await fetchT('mulk.json', null, 6000)).json(); } catch (e) { FALLBACK = []; }
   const pathCode = (location.hash.match(/#\/c\/([A-Za-z0-9]+)/) || [])[1] || new URLSearchParams(location.search).get('c');
   if (serverOn() && pathCode) {
     const res = await rpc('redeem_code', { p_code: pathCode });
