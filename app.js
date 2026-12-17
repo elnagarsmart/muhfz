@@ -119,6 +119,14 @@ let students = store.get('students', null) || SEED.map(s => ({ ...s, sugg: null 
 const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٣٦٤٥٦٧٨٩'[d] || d);
 /* نوع الأرقام: lat (افتراضي) أو ar — بيتغيّر من اللينك ?d=ar، وسطر واحد يثبّته */
 const DIGITS = (new URLSearchParams(location.search).get('d') || 'ar');
+function arPlural(n, one, two, few, many) {
+  const k = Math.abs(Math.round(+n || 0));
+  if (k === 0) return `مفيش ${few}`;
+  if (k === 1) return one;
+  if (k === 2) return two;
+  if (k >= 3 && k <= 10) return `${num(k)} ${few}`;
+  return `${num(k)} ${many}`;
+}
 function numAr(n) { return String(n).split('').map(c => '٠١٢٣٤٥٦٧٨٩'[+c] ?? c).join(''); }
 function num(n) { return DIGITS === 'ar' ? numAr(n) : String(n); }
 
@@ -252,7 +260,7 @@ function screenRoles() {
 
 function screenTeacher() {
   const waiting = students.filter(s => s.st === 'wait').length;
-  const counter = `${num(students.length)} طالب · ${num(waiting)} مستنيين الاقتراح`;
+  const counter = `${arPlural(students.length, 'طالب واحد', 'طالبين', 'طلاب', 'طالب')} · ${arPlural(waiting, 'مستني واحد', 'مستنيين', 'مستنيين الاقتراح', 'مستني الاقتراح')}`;
   return `<div class="screen">${appbar('حلقة الشيخ مروان', 'أستاذ', 'أ')}
   <div class="body">
     <div class="hdr"><h1>طلابي</h1><span class="cnt mono">${counter}</span></div>
@@ -401,7 +409,7 @@ function screenTeacherServer() {
     <div class="rt"><b class="${s.suggestion ? '' : 'wait'}">${s.suggestion ? 'اقتراح جديد' : 'مستني اقتراح'}</b><span>${s.student_code || ''}</span></div></div>`).join('');
   return `<div class="screen">${appbar(T.name || 'أستاذ', 'أستاذ', 'أ')}
   <div class="body">
-    <div class="hdr"><h1>طلابي</h1><span class="cnt mono">${num(T.students.length)} طالب · ${num(wait)} مستنيين الاقتراح</span></div>
+    <div class="hdr"><h1>طلابي</h1><span class="cnt mono">${arPlural(T.students.length, 'طالب واحد', 'طالبين', 'طلاب', 'طالب')} · ${arPlural(wait, 'مستني واحد', 'مستنيين', 'مستنيين الاقتراح', 'مستني الاقتراح')}</span></div>
     <div class="addbar" style="margin:2px 0 12px"><div class="btn primary tap" id="codes">الأكواد واللينكات</div><div class="btn ghost tap" id="addstu2">+ طالب</div></div>
     <div class="scroll" style="max-height:calc(100% - 210px);padding-bottom:6px">${rows || '<p class="lede" style="margin-top:30px">مفيش طلاب لسه — دوس «+ طالب».</p>'}</div>
   </div>${tabbar('box')}</div>`;
@@ -411,7 +419,7 @@ function screenCodes() {
   const expTxt = (d) => {
     if (!d) return 'منتهي';
     const days = Math.max(0, Math.round((new Date(d) - Date.now()) / 86400000));
-    return days > 1 ? `باقي ${num(days)} يوم` : 'باقي أقل من يوم';
+    return days > 1 ? `باقي ${arPlural(days, 'يوم', 'يومين', 'أيام', 'يوم')}` : 'باقي أقل من يوم';
   };
   const row = (s, role, code, exp) => `
     <div class="row" style="margin-top:10px;gap:7px;align-items:center">
@@ -424,7 +432,7 @@ function screenCodes() {
     </div>
     ${code ? `<div class="mono" style="font-size:9.5px;color:#98a2b3;margin-top:6px;word-break:break-all;direction:ltr;text-align:left">${link(code)}</div>` : ''}`;
   const card = (s) => `<div class="card pad" style="margin-bottom:10px">
-    <div class="spread"><b style="font-size:14px">${s.name}</b><span class="mono" style="font-size:11px;color:var(--muted)">${num(s.juz || 0)} أجزاء</span></div>
+    <div class="spread"><b style="font-size:14px">${s.name}</b><span class="mono" style="font-size:11px;color:var(--muted)">${arPlural(s.juz || 0, 'جزء واحد', 'جزءين', 'أجزاء', 'جزءًا')}</span></div>
     ${row(s, 'student', s.student_code, s.student_expires)}
     ${row(s, 'guardian', s.guardian_code, s.guardian_expires)}</div>`;
   return `<div class="screen">${appbar('الأكواد واللينكات', 'أستاذ', 'أ')}
@@ -521,7 +529,7 @@ function screenOwner() {
       <span class="st ${t.status}">${t.status === 'approved' ? 'معتمد' : t.status === 'pending' ? 'مستني' : 'متوقف'}</span></div>
     <div class="mono tmeta" dir="ltr">${t.email || ''}</div>
     <div class="trow2">
-      <span class="mono">${num(t.students || 0)} طالب</span>
+      <span class="mono">${arPlural(t.students || 0, 'طالب واحد', 'طالبين', 'طلاب', 'طالب')}</span>
       ${t.is_owner ? '<span class="tag">أنت</span>' : `
       <div class="tactions">
         ${t.status === 'approved'
@@ -535,7 +543,7 @@ function screenOwner() {
     <span class="mono" dir="ltr">${e.email || ''}</span></div>`).join('');
   return `<div class="screen">${appbar('مركز التحكم', 'المالك', 'م')}
   <div class="body">
-    <div class="hdr"><h1>الأساتذة</h1><span class="cnt mono">${num((S.ownerList || []).length)} حساب</span></div>
+    <div class="hdr"><h1>الأساتذة</h1><span class="cnt mono">${arPlural((S.ownerList || []).length, 'حساب واحد', 'حسابين', 'حسابات', 'حساب')}</span></div>
     <div class="scroll" style="padding-bottom:26px">
       ${rows || '<p class="lede">مفيش أساتذة لسه.</p>'}
       <h2 class="sect2">آخر الأحداث</h2>
