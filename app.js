@@ -776,6 +776,17 @@ function bindOtp() {
     if (!v.ok) { goBtn.textContent = 'تأكيد'; err.textContent = 'الكود غلط أو انتهت مدته'; return; }
     store.set('sbat', v.token);
     let res;
+    // أي إيميل في قائمة المالكين بياخد صفة المالك على طول
+    const cl = await rpc('owner_claim', {}, v.token);
+    if (cl && cl.ok) {
+      store.del('role');
+      res = await rpc('teacher_session_from_auth', {}, v.token);
+      if (res && res.ok) {
+        saveSession(res); S.role = 'teacher';
+        history.replaceState(null, '', location.pathname);
+        await loadTeacher(); S.route = 'owner'; render(); return;
+      }
+    }
     if (S.pending.mode === 'signup') {
       res = await rpc('teacher_signup', { p_name: S.pending.name }, v.token);
       if (res && res.ok && res.status !== 'approved') { S.pending.status = res.status; go('pending'); return; }
@@ -783,6 +794,7 @@ function bindOtp() {
     res = await rpc('teacher_session_from_auth', {}, v.token);
     if (!res || !res.ok) {
       S.pending.status = (res && res.error) || 'pending';
+      if (cl && cl.email) S.pending.email = cl.email;
       go('pending'); return;
     }
     saveSession(res);
