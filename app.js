@@ -60,13 +60,35 @@ const serverOn = () => !!API.url;
 const T = { token: null, role: null, name: null, students: [] };
 let STU = null;
 
-async function rpc(fn, body) {
+async function rpc(fn, body, userToken) {
   const r = await fetch(`${API.url}/rest/v1/rpc/${fn}`, {
     method: 'POST',
-    headers: { apikey: API.key, Authorization: 'Bearer ' + API.key, 'Content-Type': 'application/json' },
+    headers: { apikey: API.key, Authorization: 'Bearer ' + (userToken || API.key), 'Content-Type': 'application/json' },
     body: JSON.stringify(body || {}),
   });
   try { return await r.json(); } catch (e) { return { ok: false, error: 'net' }; }
+}
+
+/* ---- Supabase Auth: كود على الإيميل ---- */
+async function sbSendCode(email) {
+  const r = await fetch(`${API.url}/auth/v1/otp`, {
+    method: 'POST',
+    headers: { apikey: API.key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, create_user: true }),
+  });
+  if (r.ok) return { ok: true };
+  let e = ''; try { e = (await r.json()).msg || (await r.json()).error_description || ''; } catch (_) {}
+  return { ok: false, error: e || 'send' };
+}
+async function sbVerifyCode(email, code) {
+  const r = await fetch(`${API.url}/auth/v1/verify`, {
+    method: 'POST',
+    headers: { apikey: API.key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: 'email', email, token: code }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.ok && j.access_token) return { ok: true, token: j.access_token, user: j.user || {} };
+  return { ok: false, error: j.error_description || j.msg || 'code' };
 }
 function saveSession(res) {
   T.token = res.token; T.role = res.role; T.name = res.name;
@@ -82,7 +104,11 @@ function shareLink(code, name) {
 const store = {
   get(k, d) { try { const v = localStorage.getItem('muhfz:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('muhfz:' + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem('muhfz:' + k); } catch (e) {} },
 };
+function bindLinks() {
+  $$('.linkish[data-go]').forEach(el => el.onclick = () => go(el.dataset.go));
+}
 
 T.token = store.get('token', null);
 T.role = store.get('trole', null);
@@ -188,6 +214,7 @@ function screenLogin() {
     <div class="btn primary sm tap" id="lgo">دخول</div>
     <div class="err" id="err">${S.linkErr ? codeErrText(S.linkErr) : ''}</div>
     <p style="text-align:center;font-size:11px;color:#98a2b3;margin:14px 0 0">مفيش كود؟ اطلبه من أستاذ الحلقة.</p>
+    <p style="text-align:center;font-size:11.5px;color:#98a2b3;margin:10px 0 0">أستاذ؟ <b class="linkish" data-go="signin">دخول بالإيميل</b> · <b class="linkish" data-go="signup">حساب جديد</b></p>
     </div>
     <div style="text-align:center;padding:0 26px 26px"><div style="font-family:'Amiri Quran',serif;font-size:16px;color:#c3cbd9;line-height:1.9">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا</div></div>
     <div class="foot2">بالمتابعة أنت توافق على شروط الاستخدام وسياسة الخصوصية</div></div>`;
@@ -433,11 +460,211 @@ async function loadStudent() {
   return false;
 }
 
+
+/* ================= تسجيل الأستاذ بالإيميل + مركز التحكم ================= */
+function screenSignup() {
+  return `<div class="screen">${appbar('تسجيل أستاذ جديد', 'أستاذ', 'أ')}
+  <div class="body">
+    <h1 class="disp">اعمل حسابك</h1>
+    <p class="lede" style="margin-bottom:18px">اكتب اسمك وإيميلك، وهنبعتلك كود ٦ أرقام. مفيش باسورد خالص.</p>
+    <div class="field"><span class="cc">✎</span><input id="su-name" placeholder="اسمك زي ما الطلاب يعرفوه" value=""></div>
+    <div class="field" style="margin-top:10px"><span class="cc">@</span><input id="su-mail" inputmode="email" autocomplete="email" placeholder="الإيميل" value=""></div>
+    <div class="btn primary tap" id="su-go" style="margin-top:14px">ابعتلي الكود</div>
+    <div class="err" id="err"></div>
+    <p class="hint">لما توافق الإدارة على حسابك، هتقدر تصدر أكواد لطلابك.</p>
+  </div>${tabbar('box')}</div>`;
+}
+
+function screenSignin() {
+  return `<div class="screen">${appbar('دخول بالإيميل', 'أستاذ', 'أ')}
+  <div class="body">
+    <h1 class="disp">ادخل بحسابك</h1>
+    <p class="lede" style="margin-bottom:18px">اكتب إيميلك وهنبعتلك كود دخول.</p>
+    <div class="field"><span class="cc">@</span><input id="si-mail" inputmode="email" autocomplete="email" placeholder="الإيميل" value=""></div>
+    <div class="btn primary tap" id="si-go" style="margin-top:14px">ابعتلي كود الدخول</div>
+    <div class="err" id="err"></div>
+    <p class="hint">أول مرة؟ <b class="linkish" data-go="signup">سجّل حساب جديد</b></p>
+  </div>${tabbar('box')}</div>`;
+}
+
+function screenOtp() {
+  const to = (S.pending && S.pending.email) || '';
+  return `<div class="screen">${appbar('كود الإيميل', 'أستاذ', 'أ')}
+  <div class="body">
+    <h1 class="disp">الكود في إيميلك</h1>
+    <p class="lede" style="margin-bottom:18px">بعتنا ٦ أرقام على <b dir="ltr" style="color:#F0D194">${to}</b>. اكتبهم هنا.</p>
+    <div class="field otp"><input id="otp-code" inputmode="numeric" maxlength="6" placeholder="——————" value=""></div>
+    <div class="btn primary tap" id="otp-go" style="margin-top:14px">تأكيد</div>
+    <div class="err" id="err"></div>
+    <p class="hint"><b class="linkish" id="otp-again">ابعتهولي تاني</b> · <b class="linkish" data-go="login">رجوع</b></p>
+  </div>${tabbar('box')}</div>`;
+}
+
+function screenPending() {
+  const st = (S.pending && S.pending.status) || 'pending';
+  const txt = st === 'disabled' ? 'حسابك متوقف. كلّم الإدارة.' : 'حسابك مستني موافقة الإدارة. أول ما يتوافق عليه هتقدر تدخل وتصدر أكواد لطلابك.';
+  return `<div class="screen">${appbar('حسابك', 'أستاذ', 'أ')}
+  <div class="body">
+    <div class="wait-card">
+      <div class="wait-ring"><i></i></div>
+      <h1>${st === 'disabled' ? 'الحساب متوقف' : 'مستني الموافقة'}</h1>
+      <p>${txt}</p>
+      <div class="wait-meta mono" dir="ltr">${(S.pending && S.pending.email) || ''}</div>
+    </div>
+    <div class="btn ghost tap" id="signout" style="margin-top:14px">خروج</div>
+  </div>${tabbar('box')}</div>`;
+}
+
+function screenOwner() {
+  const rows = (S.ownerList || []).map(t => `<div class="card pad trow">
+    <div class="spread"><b>${t.name || 'أستاذ'}</b>
+      <span class="st ${t.status}">${t.status === 'approved' ? 'معتمد' : t.status === 'pending' ? 'مستني' : 'متوقف'}</span></div>
+    <div class="mono tmeta" dir="ltr">${t.email || ''}</div>
+    <div class="trow2">
+      <span class="mono">${num(t.students || 0)} طالب</span>
+      ${t.is_owner ? '<span class="tag">أنت</span>' : `
+      <div class="tactions">
+        ${t.status === 'approved'
+          ? `<div class="btn ghost sm tap" data-dis="${t.id}">إيقاف</div>`
+          : `<div class="btn primary sm tap" data-appr="${t.id}">${t.status === 'disabled' ? 'تشغيل' : 'موافقة'}</div>`}
+        ${t.status === 'pending' ? `<div class="btn ghost sm tap" data-rej="${t.id}">رفض</div>` : ''}
+      </div>`}
+    </div></div>`).join('');
+  const log = (S.ownerLog || []).map(e => `<div class="lrow"><span class="mono">${(e.at || '').slice(11, 16)}</span>
+    <b>${e.kind === 'signup' ? 'تسجيل' : e.kind === 'approved' ? 'موافقة' : e.kind === 'disabled' ? 'إيقاف' : e.kind === 'pending' ? 'رفض' : e.kind}</b>
+    <span class="mono" dir="ltr">${e.email || ''}</span></div>`).join('');
+  return `<div class="screen">${appbar('مركز التحكم', 'المالك', 'م')}
+  <div class="body">
+    <div class="hdr"><h1>الأساتذة</h1><span class="cnt mono">${num((S.ownerList || []).length)} حساب</span></div>
+    <div class="scroll" style="padding-bottom:26px">
+      ${rows || '<p class="lede">مفيش أساتذة لسه.</p>'}
+      <h2 class="sect2">آخر الأحداث</h2>
+      ${log || '<p class="lede">مفيش أحداث.</p>'}
+    </div>
+  </div>${tabbar('box')}</div>`;
+}
+
+function bindPending() {
+  bindLinks();
+  bindTabbar();
+  const out = $('#signout');
+  if (out) out.onclick = () => { store.del('token'); store.del('sbat'); location.reload(); };
+}
+
+function bindSignup() {
+  bindLinks();
+  const goBtn = $('#su-go'), err = $('#err');
+  goBtn.onclick = async () => {
+    const name = ($('#su-name').value || '').trim();
+    const email = ($('#su-mail').value || '').trim().toLowerCase();
+    if (name.length < 2) { err.textContent = 'اكتب اسمك'; return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = 'اكتب إيميل صحيح'; return; }
+    goBtn.textContent = 'بنبعت…';
+    const r = await sbSendCode(email);
+    goBtn.textContent = 'ابعتلي الكود';
+    if (!r.ok) { err.textContent = 'مقدرناش نبعت الكود — جرّب تاني'; return; }
+    S.pending = { mode: 'signup', name, email };
+    go('otp');
+  };
+}
+
+function bindSignin() {
+  bindLinks();
+  const goBtn = $('#si-go'), err = $('#err');
+  goBtn.onclick = async () => {
+    const email = ($('#si-mail').value || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = 'اكتب إيميل صحيح'; return; }
+    goBtn.textContent = 'بنبعت…';
+    const r = await sbSendCode(email);
+    goBtn.textContent = 'ابعتلي كود الدخول';
+    if (!r.ok) { err.textContent = 'مقدرناش نبعت الكود — جرّب تاني'; return; }
+    S.pending = { mode: 'signin', email };
+    go('otp');
+  };
+}
+
+function bindOtp() {
+  bindLinks();
+  const goBtn = $('#otp-go'), err = $('#err');
+  const submit = async () => {
+    const code = ($('#otp-code').value || '').trim();
+    if (code.length < 6) { err.textContent = 'الكود ٦ أرقام'; return; }
+    goBtn.textContent = 'بنتأكد…';
+    const v = await sbVerifyCode(S.pending.email, code);
+    if (!v.ok) { goBtn.textContent = 'تأكيد'; err.textContent = 'الكود غلط أو انتهت مدته'; return; }
+    store.set('sbat', v.token);
+    let res;
+    if (S.pending.mode === 'signup') {
+      res = await rpc('teacher_signup', { p_name: S.pending.name }, v.token);
+      if (res && res.ok && res.status !== 'approved') { S.pending.status = res.status; go('pending'); return; }
+    }
+    res = await rpc('teacher_session_from_auth', {}, v.token);
+    if (!res || !res.ok) {
+      S.pending.status = (res && res.error) || 'pending';
+      go('pending'); return;
+    }
+    saveSession(res);
+    S.role = 'teacher';
+    history.replaceState(null, '', location.pathname);
+    await loadTeacher();
+    S.route = res.is_owner ? 'owner' : 'teacher';
+    render();
+  };
+  goBtn.onclick = submit;
+  $('#otp-code').onkeydown = (e) => { if (e.key === 'Enter') submit(); };
+  $('#otp-code').focus();
+  const again = $('#otp-again');
+  if (again) again.onclick = async () => { await sbSendCode(S.pending.email); err.textContent = 'بعتناه تاني'; };
+}
+
+async function loadOwner() {
+  const res = await rpc('owner_teachers', {}, store.get('sbat', null));
+  if (res && res.ok) { S.ownerList = res.teachers || []; S.ownerLog = res.log || []; return true; }
+  if (new URLSearchParams(location.search).get('preview') === '1') {
+    S.ownerList = [
+      { id: 'p0', name: 'الشيخ مروان', email: 'alnagarsmartsystem@gmail.com', status: 'approved', is_owner: true, students: 12 },
+      { id: 'p1', name: 'أ. أحمد سيد', email: 'ahmed.sayed@example.com', status: 'pending', is_owner: false, students: 0 },
+      { id: 'p2', name: 'أ. فاطمة علي', email: 'fatma.ali@example.com', status: 'approved', is_owner: false, students: 8 },
+      { id: 'p3', name: 'أ. يوسف حسن', email: 'youssef.h@example.com', status: 'disabled', is_owner: false, students: 3 }
+    ];
+    S.ownerLog = [
+      { at: '2026-12-17T06:40:00Z', kind: 'signup', email: 'ahmed.sayed@example.com', note: 'أ. أحمد سيد' },
+      { at: '2026-12-16T21:12:00Z', kind: 'approved', email: 'fatma.ali@example.com', note: 'أ. فاطمة علي' },
+      { at: '2026-12-16T19:03:00Z', kind: 'disabled', email: 'youssef.h@example.com', note: 'أ. يوسف حسن' }
+    ];
+    return true;
+  }
+  return false;
+}
+
+function bindOwner() {
+  bindLinks();
+  bindTabbar();
+  const set = async (id, status) => {
+    await rpc('owner_set_status', { p_teacher: id, p_status: status }, store.get('sbat', null));
+    await loadOwner();
+    app().innerHTML = screenOwner(); bindOwner();
+  };
+  $$('[data-appr]').forEach(el => el.onclick = () => set(el.dataset.appr, 'approved'));
+  $$('[data-dis]').forEach(el => el.onclick = () => set(el.dataset.dis, 'disabled'));
+  $$('[data-rej]').forEach(el => el.onclick = () => set(el.dataset.rej, 'pending'));
+  const out = $('#signout'); if (out) out.onclick = () => { store.del('token'); store.del('sbat'); location.reload(); };
+}
+
 async function render() {
   document.body.dataset.v = S.v || 'a';
   document.body.dataset.d = DIGITS;
   const r = S.route;
   if (r === 'login') { app().innerHTML = screenLogin(); bindLogin(); return; }
+  if (r === 'signup') { app().innerHTML = screenSignup(); bindSignup(); return; }
+  if (r === 'signin') { app().innerHTML = screenSignin(); bindSignin(); return; }
+  if (r === 'otp') { app().innerHTML = screenOtp(); bindOtp(); return; }
+  if (r === 'pending') { app().innerHTML = screenPending(); bindPending(); return; }
+  if (r === 'owner') {
+    app().innerHTML = screenOwner(); bindOwner();
+    if (await loadOwner()) { app().innerHTML = screenOwner(); bindOwner(); }
+    return;
+  }
   if (r === 'roles') { app().innerHTML = screenRoles(); bindRoles(); return; }
   if (r === 'teacher') {
     if (serverOn() && T.token) {
@@ -513,6 +740,7 @@ function bindLogin() {
     btn.onclick = submit;
     $('#lcode').onkeydown = (e) => { if (e.key === 'Enter') submit(); };
     $('#lcode').focus();
+    bindLinks();
     return;
   }
   const send = $('#send');
@@ -728,7 +956,7 @@ audio.addEventListener('loadedmetadata', tick);
   const pos = store.get('pos', null);
   if (pos && pos.s) { S.ward = { s: pos.s, f: pos.f, t: pos.t, rec: pos.rec ?? 0, rep: pos.rep ?? 3 }; S.cur = pos.cur || pos.f; S.juz = pos.juz || 29; }
   S.role = store.get('role', null);
-  if (['login', 'roles', 'teacher', 'codes', 'pick', 'read', 'play', 'box', 'parent'].includes(route)) {
+  if (['login', 'roles', 'teacher', 'codes', 'pick', 'read', 'play', 'box', 'parent', 'signup', 'signin', 'otp', 'pending', 'owner'].includes(route)) {
     S.route = route;
   } else {
     S.route = S.role ? (S.role === 'teacher' ? 'teacher' : S.role === 'guardian' ? 'parent' : 'box') : 'login';
