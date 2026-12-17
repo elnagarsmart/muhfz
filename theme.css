@@ -154,3 +154,16 @@ body[data-v="b"] .tabbar div.on{color:var(--b-indigo)!important;background:rgba(
 body[data-v="a"] .c{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.08)!important;color:#6C7699!important}
 body[data-v="a"] .c.done{background:rgba(231,188,114,.16)!important;border-color:rgba(231,188,114,.28)!important;color:#EFCE8E!important}
 body[data-v="a"] .c.last{background:linear-gradient(150deg,#F3D79A,#BE8A33)!important;color:#1E1405!important;border-color:transparent!important}
+
+/* أرقام عربية مقروءة: أي عدّاد 14px+ ووزن متوسط، والأرقام الكبيرة أكبر */
+body[data-d="ar"] .c{font-size:13.5px!important;font-weight:600!important;height:30px}
+body[data-d="ar"] .ayah .num{font-size:13.5px!important;font-weight:600!important;min-width:28px!important;height:28px!important}
+body[data-d="ar"] .stat b{font-size:19px!important;font-weight:700!important}
+body[data-d="ar"] .stat span{font-size:11.5px!important}
+body[data-d="ar"] .wtop span{font-size:15px!important;font-weight:600!important;color:#3a445c}
+body[data-d="ar"] .mini .m2{font-size:13px!important;font-weight:500!important}
+body[data-d="ar"] .chip{font-size:13.5px!important;font-weight:600!important}
+body[data-d="ar"] .hdr .cnt{font-size:13px!important;font-weight:500!important}
+body[data-d="ar"] .rr{font-size:13px!important}
+body[data-d="ar"] .boxc .chip{font-size:13.5px!important}
+body[data-d="ar"] .mono{font-weight:500}

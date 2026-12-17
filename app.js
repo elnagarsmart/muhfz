@@ -91,9 +91,10 @@ T.name = store.get('tname', null);
 let students = store.get('students', null) || SEED.map(s => ({ ...s, sugg: null }));
 
 const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٣٦٤٥٦٧٨٩'[d] || d);
-/* أرقام لاتينية: ٥ و٠ بالخط العربي الاتنين دايرة، فالقراءة السريعة كانت بتلخبط */
-function num(n) { return String(n); }
+/* نوع الأرقام: lat (افتراضي) أو ar — بيتغيّر من اللينك ?d=ar، وسطر واحد يثبّته */
+const DIGITS = (new URLSearchParams(location.search).get('d') || 'lat');
 function numAr(n) { return String(n).split('').map(c => '٠١٢٣٤٥٦٧٨٩'[+c] ?? c).join(''); }
+function num(n) { return DIGITS === 'ar' ? numAr(n) : String(n); }
 
 const audio = new Audio();
 audio.preload = 'auto';
@@ -434,6 +435,7 @@ async function loadStudent() {
 
 async function render() {
   document.body.dataset.v = S.v || '';
+  document.body.dataset.d = DIGITS;
   const r = S.route;
   if (r === 'login') { app().innerHTML = screenLogin(); bindLogin(); return; }
   if (r === 'roles') { app().innerHTML = screenRoles(); bindRoles(); return; }
