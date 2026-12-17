@@ -50,6 +50,7 @@ const S = {
   ward: { s: 67, f: 1, t: 5, rec: 0, rep: 3 },
   wardDay: null, wardTarget: 'all', wardNote: '',
   font: 'cairo',
+  editSt: null, halaqas: [],
   cur: 1,
   juz: 29,
   playing: false,
@@ -375,8 +376,9 @@ function memorizedJuz(juz) {
 function boxCard(juz) {
   const at = Math.max(1, Math.min(30, Math.round(juz || 1)));
   const done = memorizedJuz(juz);
-  const ayat = Math.round(done / 30 * AYAT_TOTAL);
-  const pct = Math.round(ayat / AYAT_TOTAL * 100);
+  // مصدر واحد للحقيقة: نسبة الأجزاء، ومنها الآيات والنسبة — مفيش رقمين متضاربين
+  const pct = Math.round(done / 30 * 100);
+  const ayat = Math.round(pct / 100 * AYAT_TOTAL);
   return `<div class="boxc">
     <div class="spread"><div style="font-size:12.5px;font-weight:600">صندوق الحفظ</div><div class="chip">في الجزء ${num(at)}</div></div>
     <div class="rail">${Array.from({ length: 30 }, (_, k) => `<div class="c ${k + 1 <= done ? 'done' : k + 1 === at ? 'last' : ''}">${num(k + 1)}</div>`).join('')}</div>
@@ -452,6 +454,54 @@ function screenParent() {
   </div>${tabbar('box')}</div>`;
 }
 
+
+function stuSheet() {
+  const h = S.halaqas || [];
+  return `<div class="sheet" id="stusheet"><div class="sheetcard">
+    <div class="sheet-h"><b>طالب جديد</b><div class="x tap" id="stux">✕</div></div>
+    <input id="stuname" class="wnoteinput" placeholder="اسم الطالب" style="margin-top:8px">
+    ${h.length ? `<div class="rchips wt-chips" style="margin-top:10px">${h.map(x => `<div class="rc tap" data-sh="${x.id}">${x.name}</div>`).join('')}</div>` : ''}
+    <div class="btn primary tap" id="stusave" style="margin-top:12px">أضف الطالب</div>
+    <div class="wmsg" id="stuerr"></div>
+  </div></div>`;
+}
+
+function screenStudentEdit() {
+  const st = S.editSt || {};
+  const juz = st.juz || 29;
+  const list = META.juzSurahs[String(juz)] || [];
+  const sName = surahName(st.surah || list[0] || 67);
+  const max = surahAyahs(st.surah || list[0] || 67) || 1;
+  const h = S.halaqas || [];
+  return `<div class="screen">${appbar('بيانات الطالب', T.name || 'أستاذ', 'أ')}
+  <div class="body scroll-body" style="padding-bottom:120px">
+    <div class="hdr"><h1>${st.name || 'طالب'}</h1><div class="sub">${st.student_code ? 'كود الطالب ' + st.student_code : 'تعديل الاسم وموضع الحفظ'}</div></div>
+    <div class="card pad" style="padding:15px;margin-bottom:10px">
+      <div class="spread"><div style="font-size:12.5px;font-weight:600">الاسم</div></div>
+      <input id="edname" class="wnoteinput" value="${st.name || ''}" style="margin-top:9px">
+    </div>
+    <div class="card pad" style="padding:15px;margin-bottom:10px">
+      <div class="spread"><div style="font-size:12.5px;font-weight:600">الحلقة</div></div>
+      <div class="rchips wt-chips" style="margin-top:10px">
+        <div class="rc tap ${!st.halaqa_id ? 'on' : ''}" data-eh="">بدون حلقة</div>
+        ${h.map(x => `<div class="rc tap ${st.halaqa_id === x.id ? 'on' : ''}" data-eh="${x.id}">${x.name}</div>`).join('')}
+        <div class="rc tap" id="newh">+ حلقة</div>
+      </div>
+    </div>
+    <div class="card pad" style="padding:15px">
+      <div class="spread"><div style="font-size:12.5px;font-weight:600">موضع الحفظ</div><span class="chip">${sName}</span></div>
+      <div class="juzgrid" style="margin-top:10px">${Array.from({ length: 30 }, (_, k) => `<div class="jz tap ${k + 1 === juz ? 'sel' : ''}" data-ej="${k + 1}">${num(k + 1)}</div>`).join('')}</div>
+      <div class="rchips" style="margin-top:12px">${list.map(n => `<div class="rc tap ${n === (st.surah || list[0]) ? 'on' : ''}" data-es="${n}">${surahName(n)}</div>`).join('')}</div>
+      <div class="stepper"><span class="lb">من الآية</span><div class="ctl2"><div class="tap" data-estep="f-">−</div><b class="mono">${num(st.ayah_from || 1)}</b><div class="tap" data-estep="f+">+</div></div></div>
+      <div class="stepper"><span class="lb">إلى الآية</span><div class="ctl2"><div class="tap" data-estep="t-">−</div><b class="mono">${num(st.ayah_to || 5)}</b><div class="tap" data-estep="t+">+</div></div></div>
+      <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:10px" class="mono">${num(max)} آية في السورة</div>
+    </div>
+    <div class="btn primary tap" id="edsave" style="margin-top:12px">حفظ</div>
+    <div class="btn ghost tap" id="edward" style="margin-top:8px">حدد ورد النهاردة للطالب ده</div>
+    <div class="btn ghost tap" id="edarch" style="margin-top:8px;color:#FF9E8F">${st.archived_at ? 'رجّعه للقائمة' : 'أرشف الطالب'}</div>
+    <div class="wmsg" id="edmsg"></div>
+  </div>${tabbar('box')}</div>`;
+}
 
 function screenTeacherServer() {
   const wait = T.students.filter(s => !s.suggestion).length;
@@ -926,6 +976,7 @@ async function render() {
     }
     app().innerHTML = screenTeacher(); bindTeacher(); return;
   }
+  if (r === 'student') { app().innerHTML = screenStudentEdit(); bindStudentEdit(); return; }
   if (r === 'codes') { app().innerHTML = screenCodes(); bindCodes(); return; }
   if (r === 'pick') { app().innerHTML = screenPick(); bindPick(); return; }
   if (r === 'box') {
@@ -1038,16 +1089,74 @@ function bindTeacher() {
 
 function bindTeacherServer() {
   bindTabbar();
-  $$('[data-ss]').forEach(el => el.onclick = () => { S.student = +el.dataset.ss; S.forStudent = true; go('pick'); });
+  $$('[data-ss]').forEach(el => el.onclick = () => { const st = T.students[+el.dataset.ss]; S.editSt = Object.assign({}, st); go('student'); });
   const c = $('#codes'); if (c) c.onclick = () => go('codes');
   const rb = $('#recsbtn'); if (rb) rb.onclick = () => go('recs');
   const a = $('#addstu2');
-  if (a) a.onclick = async () => {
-    const name = prompt('اسم الطالب');
+  if (a) a.onclick = () => {
+    app().insertAdjacentHTML('beforeend', stuSheet());
+    const close = () => { const el = $('#stusheet'); if (el) el.remove(); };
+    $('#stux').onclick = close;
+    $$('[data-sh]').forEach(el => el.onclick = () => { S.newHalaqa = el.dataset.sh; $$('[data-sh]').forEach(x => x.classList.toggle('on', x === el)); });
+    $('#stusave').onclick = async () => {
+      const name = ($('#stuname').value || '').trim();
+      const err = $('#stuerr');
+      if (!name) { err.textContent = 'اكتب اسم الطالب'; return; }
+      const r = await rpc('new_student', { p_token: T.token, p_name: name });
+      if (!r || r.ok === false) { err.textContent = 'ماحصلش — جرّب تاني'; return; }
+      if (S.newHalaqa && r.id) await rpc('student_move', { p_token: T.token, p_id: r.id, p_halaqa: S.newHalaqa });
+      S.newHalaqa = null; close();
+      if (await loadTeacher()) { app().innerHTML = screenTeacherServer(); bindTeacherServer(); }
+    };
+  };
+}
+
+function bindStudentEdit() {
+  bindTabbar();
+  const st = S.editSt || {};
+  const max = () => surahAyahs(st.surah || 67) || 1;
+  $$('[data-ej]').forEach(el => el.onclick = () => {
+    st.juz = +el.dataset.ej;
+    const l = META.juzSurahs[String(st.juz)] || [];
+    if (!l.includes(st.surah)) { st.surah = l[0] || st.surah; st.ayah_from = 1; st.ayah_to = Math.min(5, surahAyahs(st.surah)); }
+    render();
+  });
+  $$('[data-es]').forEach(el => el.onclick = () => { st.surah = +el.dataset.es; st.ayah_from = 1; st.ayah_to = Math.min(5, surahAyahs(st.surah)); render(); });
+  $$('[data-estep]').forEach(el => el.onclick = () => {
+    const k = el.dataset.estep, m = max();
+    if (k === 'f+') st.ayah_from = Math.min(st.ayah_to || 1, (st.ayah_from || 1) + 1);
+    if (k === 'f-') st.ayah_from = Math.max(1, (st.ayah_from || 1) - 1);
+    if (k === 't+') st.ayah_to = Math.min(m, (st.ayah_to || 1) + 1);
+    if (k === 't-') st.ayah_to = Math.max(st.ayah_from || 1, (st.ayah_to || 1) - 1);
+    render();
+  });
+  $$('[data-eh]').forEach(el => el.onclick = () => { st.halaqa_id = el.dataset.eh || null; render(); });
+  const nh = $('#newh');
+  if (nh) nh.onclick = async () => {
+    const name = prompt2('اسم الحلقة');
     if (!name) return;
-    await rpc('new_student', { p_token: T.token, p_name: name });
+    const r = await rpc('halaqa_new', { p_token: T.token, p_name: name });
+    if (r && r.ok) { S.halaqas = (S.halaqas || []).concat([{ id: r.id, name: r.name }]); st.halaqa_id = r.id; render(); }
+  };
+  const sv = $('#edsave');
+  if (sv) sv.onclick = async () => {
+    const msg = $('#edmsg'); sv.textContent = 'بحفظ…';
+    const r = await rpc('student_update', { p_token: T.token, p_id: st.id, p_name: ($('#edname').value || '').trim(),
+      p_juz: st.juz, p_surah: st.surah, p_from: st.ayah_from, p_to: st.ayah_to });
+    sv.textContent = 'حفظ';
+    if (!r || r.ok === false) { msg.textContent = 'ماحصلش — جرّب تاني'; return; }
+    if (st.halaqa_id !== undefined) await rpc('student_move', { p_token: T.token, p_id: st.id, p_halaqa: st.halaqa_id });
     if (await loadTeacher()) { app().innerHTML = screenTeacherServer(); bindTeacherServer(); }
   };
+  const ar = $('#edarch');
+  if (ar) ar.onclick = async () => {
+    const on = !st.archived_at;
+    const r = await rpc('student_archive', { p_token: T.token, p_id: st.id, p_on: on });
+    if (r && r.ok) { if (await loadTeacher()) { app().innerHTML = screenTeacherServer(); bindTeacherServer(); } }
+    else { $('#edmsg').textContent = 'ماحصلش — جرّب تاني'; }
+  };
+  const wd = $('#edward');
+  if (wd) wd.onclick = () => { const i = T.students.findIndex(x => x.id === st.id); if (i >= 0) { S.student = i; S.forStudent = true; go('pick'); } };
 }
 function bindCodes() {
   bindTabbar();
