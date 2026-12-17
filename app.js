@@ -618,7 +618,9 @@ function bindOtp() {
 }
 
 async function loadOwner() {
-  const res = await rpc('owner_teachers', {}, store.get('sbat', null));
+  const res = T.token
+    ? await rpc('owner_teachers_t', { p_token: T.token })
+    : await rpc('owner_teachers', {}, store.get('sbat', null));
   if (res && res.ok) { S.ownerList = res.teachers || []; S.ownerLog = res.log || []; return true; }
   if (new URLSearchParams(location.search).get('preview') === '1') {
     S.ownerList = [
@@ -641,7 +643,8 @@ function bindOwner() {
   bindLinks();
   bindTabbar();
   const set = async (id, status) => {
-    await rpc('owner_set_status', { p_teacher: id, p_status: status }, store.get('sbat', null));
+    if (T.token) await rpc('owner_set_status_t', { p_token: T.token, p_teacher: id, p_status: status });
+    else await rpc('owner_set_status', { p_teacher: id, p_status: status }, store.get('sbat', null));
     await loadOwner();
     app().innerHTML = screenOwner(); bindOwner();
   };
@@ -733,7 +736,7 @@ function bindLogin() {
       saveSession(res);
       S.role = res.role;
       history.replaceState(null, '', location.pathname);
-      if (res.role === 'teacher') { await loadTeacher(); S.route = 'teacher'; }
+      if (res.role === 'teacher') { await loadTeacher(); S.route = (await loadOwner()) ? 'owner' : 'teacher'; }
       else { await loadStudent(); S.route = res.role === 'guardian' ? 'parent' : 'box'; }
       render();
     };
@@ -943,14 +946,14 @@ audio.addEventListener('loadedmetadata', tick);
     if (res && res.ok) {
       saveSession(res);
       S.role = res.role;
-      if (res.role === 'teacher') { await loadTeacher(); S.route = 'teacher'; render(); return; }
+      if (res.role === 'teacher') { await loadTeacher(); S.route = (await loadOwner()) ? 'owner' : 'teacher'; render(); return; }
       await loadStudent(); S.route = res.role === 'guardian' ? 'parent' : 'box'; render(); return;
     }
     S.linkErr = (res && res.error) || 'code';
   }
   if (serverOn() && T.token) {
     S.role = T.role;
-    if (T.role === 'teacher') { await loadTeacher(); S.route = 'teacher'; render(); return; }
+    if (T.role === 'teacher') { await loadTeacher(); S.route = (await loadOwner()) ? 'owner' : 'teacher'; render(); return; }
     await loadStudent(); S.route = T.role === 'guardian' ? 'parent' : 'box'; render(); return;
   }
   const pos = store.get('pos', null);
