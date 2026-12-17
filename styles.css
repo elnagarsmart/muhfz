@@ -421,3 +421,8 @@ h1{letter-spacing:-.5px}
 /* tune: progress reads as a thin line, not a border; note breathes under the bar */
 .mini .pbar{height:2px!important;bottom:5px!important;inset-inline:18px!important;background:rgba(42,79,224,.10)!important}
 .note{margin-top:8px}
+
+/* small numerals stay readable */
+.mini .m2{font-size:11.5px!important}
+.stat span{font-size:11px!important}
+.week .wtop span{font-size:12px!important;font-weight:600}
