@@ -369,3 +369,74 @@ body[data-font="reem"] .hdr h1{font-weight:600}
   background:rgba(231,188,114,.09);border:1px solid rgba(231,188,114,.18)}
 .promo b{font-size:11.5px;color:#FFE6B8}
 .promo span{font-size:10px;color:#98A1C2}
+
+/* ============================================================
+   نظام تصميم واحد لكل الشاشات — مقاسات ومسافات وحواف موحّدة
+   ============================================================ */
+:root{
+  --r-card:20px; --r-ctl:14px; --r-pill:10px; --r-sheet:24px;
+  --gutter:18px; --pad-card:15px; --gap:12px;
+  --fs-h1:21px; --fs-h2:17px; --fs-body:13px; --fs-label:12px; --fs-meta:11px; --fs-micro:10.5px;
+  --h-btn:50px; --h-btn-sm:38px;
+}
+
+/* الحاويات */
+.screen .body{padding-inline:var(--gutter)!important}
+.appbar{padding:16px var(--gutter) 10px!important;gap:10px!important}
+.appbar .title{font-size:15px!important;line-height:1.35!important}
+.appbar .title small{font-size:var(--fs-meta)!important;line-height:1.4!important}
+.logo,.avatar .av{width:34px!important;height:34px!important;border-radius:12px!important;font-size:15px!important}
+.hdr{padding:4px 0 12px!important}
+.hdr h1,.body>h1{font-size:var(--fs-h1)!important;line-height:1.35!important;font-weight:700!important}
+.hdr .sub{font-size:var(--fs-meta)!important;line-height:1.5!important;margin-top:4px!important}
+
+/* الكروت — وصفة زجاج واحدة */
+.card,.boxc,.sg,.week,.role,.wcard,.scard,.recbox,.reccard,.stu,.note,.codebox,.field,.wait-card,.promo{
+  border-radius:var(--r-card)!important;
+  border:1px solid rgba(255,255,255,.10)!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.072),rgba(255,255,255,.028))!important;
+  box-shadow:0 1px 0 rgba(255,255,255,.13) inset,0 18px 42px rgba(0,0,0,.40)!important;
+}
+.card.pad,.wcard,.scard,.recbox,.sg,.week,.boxc{padding:var(--pad-card)!important}
+.card.pad[style*="padding:15px"]{padding:var(--pad-card)!important}
+
+/* النصوص */
+.lede{font-size:var(--fs-body)!important;line-height:1.7!important}
+.sect .lb,.sect2{font-size:var(--fs-label)!important;line-height:1.4!important;font-weight:600!important}
+.mono,.recmeta,.tmeta,.wmeta span,.wsum span,.foot2,.or{font-size:var(--fs-meta)!important}
+.recnote,.wnote,.sg p,.promo span{font-size:var(--fs-body)!important;line-height:1.7!important}
+
+/* الأزرار */
+.btn{height:var(--h-btn)!important;border-radius:var(--r-ctl)!important;font-size:var(--fs-body)!important;font-weight:600!important}
+.btn.sm{height:var(--h-btn-sm)!important;border-radius:12px!important;font-size:var(--fs-label)!important}
+.btn.primary,.btn.ghost{box-shadow:0 1px 0 rgba(255,255,255,.12) inset!important}
+.btn.primary{background:linear-gradient(160deg,#F3D79A,#BE8A33)!important;color:#1E1405!important;box-shadow:0 14px 30px rgba(190,138,51,.26)!important}
+.btn.ghost{background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.13)!important;color:#EDE7D8!important}
+
+/* الشرائح والحبوب */
+.chip,.tag,.sgo,.wtag,.rc,.jz,.reps div,.ctl2>div,.juzgrid .jz{
+  border-radius:var(--r-pill)!important;font-size:var(--fs-meta)!important;font-weight:600!important;
+}
+.chip,.tag,.sgo,.wtag{padding:5px 11px!important}
+.rc,.reps div{padding:9px 13px!important;min-height:36px!important;display:inline-flex;align-items:center;justify-content:center}
+.juzgrid .jz{min-height:40px!important}
+.stat div{border-radius:var(--r-ctl)!important;padding:12px 8px!important}
+.stat b{font-size:var(--fs-h2)!important;line-height:1.2!important}
+.stat span{font-size:var(--fs-micro)!important;line-height:1.3!important;margin-top:3px!important}
+
+/* المدخلات */
+.field,.wnoteinput{height:48px!important;border-radius:var(--r-ctl)!important;font-size:var(--fs-body)!important}
+.wnoteinput{padding:0 14px!important}
+
+/* الشريط السفلي */
+.tabbar{padding:10px 8px 20px!important;border-top:1px solid rgba(255,255,255,.10)!important;background:rgba(10,14,34,.86)!important}
+.tabbar div{font-size:var(--fs-micro)!important;gap:5px!important}
+.tabbar svg{width:21px!important;height:21px!important}
+.tabbar .on svg{width:21px!important;height:21px!important}
+
+/* التباعد الرأسي بين الأقسام */
+.body>*+*{margin-top:var(--gap)}
+.hdr+*{margin-top:0!important}
+.scroll-body{padding-bottom:24px!important}
+.sheetcard{border-radius:var(--r-sheet) var(--r-sheet) 0 0!important;padding:18px var(--gutter) 24px!important}
+.recrow b,.stu .inf b,.sinf b{font-size:var(--fs-body)!important;line-height:1.4!important}
