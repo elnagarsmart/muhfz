@@ -326,8 +326,8 @@ body[data-v="a"] .wdays .miss i{background:rgba(244,198,128,.16)!important;color
 
 /* ============ font layer ============ */
 body{font-family:var(--ui-font),system-ui,-apple-system,sans-serif!important}
-.quran,.basmala,.big,.ayah{font-family:'AmiriQuran',serif!important}
-.ayah{font-size:23px!important;line-height:2.1!important}
+.quran,.basmala,.big,.ayah{font-family:'NotoNaskhArabic',serif!important}
+.ayah{font-size:22px!important;line-height:2.05!important}
 body[data-font="cairo"]{--ui-font:'Cairo';--quran-font:'Amiri';--q-size:22px;--q-lh:2.15}
 body[data-font="tajawal"]{--ui-font:'Tajawal';--quran-font:'Amiri';--q-size:22px;--q-lh:2.15}
 body[data-font="naskh"]{--ui-font:'NotoNaskhArabic';--quran-font:'NotoNaskhArabic';--q-size:22px;--q-lh:2.0}
