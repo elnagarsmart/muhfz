@@ -523,7 +523,8 @@ function screenStore() {
   <div class="body scroll-body" style="padding-bottom:110px">
     <div class="hdr"><h1>متجر النجار</h1><div class="sub">${arPlural(STORE.length, 'تطبيق واحد', 'تطبيقين', 'تطبيقات', 'تطبيق')} من عندنا</div></div>
     ${STORE.map(card).join('')}
-    <p class="lede" style="margin:16px 2px 0;font-size:11px">روابط التنزيل بتتضاف أول ما الأستاذ يبعتها.</p>
+    <div class="btn primary tap" id="installapp" style="margin-top:6px">ثبّت التطبيق على الشاشة الرئيسية</div>
+    <p class="lede" style="margin:10px 2px 0;font-size:11px">على الآيفون: زرار المشاركة ← «إضافة إلى الشاشة الرئيسية». روابط التنزيل بتتضاف أول ما الأستاذ يبعتها.</p>
   </div>${tabbar('box')}</div>`;
 }
 
@@ -1039,7 +1040,15 @@ async function render() {
     }
     app().innerHTML = screenTeacher(); bindTeacher(); return;
   }
-  if (r === 'store') { app().innerHTML = screenStore(); bindTabbar(); bindLinks(); return; }
+  if (r === 'store') {
+    app().innerHTML = screenStore(); bindTabbar(); bindLinks();
+    const ib = document.getElementById('installapp');
+    if (ib) ib.onclick = async () => {
+      if (!INSTALL_EVT) { ib.textContent = 'من قائمة المتصفح: تثبيت التطبيق'; return; }
+      INSTALL_EVT.prompt(); await INSTALL_EVT.userChoice; INSTALL_EVT = null;
+    };
+    return;
+  }
   if (r === 'student') { app().innerHTML = screenStudentEdit(); bindStudentEdit(); return; }
   if (r === 'codes') { app().innerHTML = screenCodes(); bindCodes(); return; }
   if (r === 'pick') { app().innerHTML = screenPick(); bindPick(); return; }
@@ -1385,6 +1394,12 @@ audio.addEventListener('timeupdate', tick);
 audio.addEventListener('loadedmetadata', tick);
 
 /* ---------------- boot ---------------- */
+
+let INSTALL_EVT = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); INSTALL_EVT = e; });
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
 
 document.addEventListener('click', (e) => {
   const o = e.target.closest && e.target.closest('[data-out]');

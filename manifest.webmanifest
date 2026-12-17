@@ -1,0 +1,20 @@
+{
+  "name": "المُحَفِّظ — صندوق الحفظ",
+  "short_name": "المُحَفِّظ",
+  "description": "صندوق حفظ واضح لكل طالب، ورد يومي، وتلاوات بتتسمع وتتقيّم.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/?r=login",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#080C1C",
+  "theme_color": "#080C1C",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
