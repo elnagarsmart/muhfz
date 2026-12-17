@@ -247,7 +247,6 @@ function screenRead(ayahs) {
   const rec = REC[S.ward.rec].n;
   return `<div class="screen">${appbar(`${surahName(S.ward.s)} · الجزء ${num(S.juz)}`, 'عبد الرحمن', 'ع')}
   <div class="body">
-    <div class="strip"><span class="pos mono">${num(c - S.ward.f + 1)} / ${num(wardCount())}</span><div class="rail"><i style="width:${Math.round((c - S.ward.f + 1) / wardCount() * 100)}%"></i></div><span class="pos">${rec}</span></div>
     <div class="note"><p><b>اقتراح الأستاذ:</b> اسمع الآيات ${num(S.ward.f)}–${num(S.ward.t)} ${num(S.ward.rep)} مرات مع ${rec}، وبعدها احفظ الآيتين الأولى والثانية.</p></div>
     <div class="page quran">
       ${S.ward.s !== 1 && S.ward.s !== 9 ? '<div class="basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>' : ''}
@@ -260,7 +259,7 @@ function screenRead(ayahs) {
         ? `<div class="navbtn primary tap" id="nexts">السورة اللي بعدها ›</div>`
         : `<div class="navbtn tap" id="nexta">الآية اللي بعدها ›</div>`}
     </div>
-    <div class="mini tap" id="openplay"><div class="pb">${S.playing ? '❚❚' : '▶'}</div><div><div class="m1">${rec}</div><div class="m2">الآية ${num(c)} من ${num(wardCount())} · تكرار ${num(S.ward.rep)} مرات</div></div><div class="rr">تكرار ${num(S.ward.rep)}</div></div>
+    <div class="mini tap" id="openplay"><div class="pb">${S.playing ? '❚❚' : '▶'}</div><div><div class="m1">${rec}</div><div class="m2">الآية ${num(c - S.ward.f + 1)} من ${num(wardCount())} · تكرار ${num(S.ward.rep)} مرات</div></div><div class="rr">تكرار ${num(S.ward.rep)}</div></div>
   </div>${tabbar('ward')}</div>`;
 }
 
@@ -280,16 +279,24 @@ function screenPlay(ayahs) {
   ${tabbar('listen')}</div>`;
 }
 
+const AYAT_TOTAL = 6236;
+function memorizedJuz(juz) {
+  const at = Math.max(1, Math.min(30, Math.round(juz || 1)));
+  return Math.max(0, at - 1);
+}
 function boxCard(juz) {
-  const done = Math.min(30, juz);
+  const at = Math.max(1, Math.min(30, Math.round(juz || 1)));
+  const done = memorizedJuz(juz);
+  const ayat = Math.round(done / 30 * AYAT_TOTAL);
+  const pct = Math.round(ayat / AYAT_TOTAL * 100);
   return `<div class="boxc">
-    <div class="spread"><div style="font-size:12.5px;font-weight:600">صندوق الحفظ</div><div class="chip">${num(done)} أجزاء</div></div>
-    <div class="rail">${Array.from({ length: 30 }, (_, k) => `<div class="c ${k + 1 < done ? 'done' : k + 1 === done ? 'last' : ''}">${num(k + 1)}</div>`).join('')}</div>
+    <div class="spread"><div style="font-size:12.5px;font-weight:600">صندوق الحفظ</div><div class="chip">في الجزء ${num(at)}</div></div>
+    <div class="rail">${Array.from({ length: 30 }, (_, k) => `<div class="c ${k + 1 <= done ? 'done' : k + 1 === at ? 'last' : ''}">${num(k + 1)}</div>`).join('')}</div>
     <div class="legend"><span><i style="background:#e9eeff"></i>محفوظ</span><span><i style="background:#3b62ff"></i>آخر جزء وصله</span><span><i style="background:#f4f6fb"></i>لسه</span></div>
     <div class="stat">
-      <div><b class="mono">${num(done * 208)}</b><span>آية محفوظة</span></div>
-      <div><b class="mono">${num(done)}</b><span>أجزاء</span></div>
-      <div><b class="mono">${num(Math.round(done / 30 * 100))}٪</b><span>من المصحف</span></div>
+      <div><b class="mono">${num(ayat)}</b><span>آية محفوظة من ${num(AYAT_TOTAL)}</span></div>
+      <div><b class="mono">${num(done)}</b><span>أجزاء من ${num(30)}</span></div>
+      <div><b class="mono">${num(pct)}٪</b><span>من المصحف</span></div>
     </div>
   </div>`;
 }
